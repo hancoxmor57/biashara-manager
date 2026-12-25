@@ -32,7 +32,7 @@ useEffect(()=>{localStorage.setItem("bm_debts",JSON.stringify(debts))},[debts]);
 const daysLeft=7-Math.floor((Date.now()-trialStart)/86400000);const isLocked=!unlocked&&daysLeft<=0;
 const totalSales=sales.reduce((s,x)=>s+x.total,0);const cashSales=sales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const mpesaSales=sales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
 const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);
-const todayStr=new Date().toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
+const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
 const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
 const totalDeni=debts.filter(d=>!d.paid).reduce((s,x)=>s+(x.amount||x.total||0),0);
 const LangBtn=()=>(<div style={{display:"flex",gap:6}}><button onClick={()=>setLang("en")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="en"?"#16a34a":"#e5e7eb",color:lang==="en"?"#fff":"#111"}}>EN</button><button onClick={()=>setLang("sw")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="sw"?"#16a34a":"#e5e7eb",color:lang==="sw"?"#fff":"#111"}}>SW</button></div>);
