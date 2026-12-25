@@ -55,6 +55,7 @@ const nav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales",
 return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",minHeight:"100vh"}}>
 <div style={{display:"flex",justifyContent:"space-between"}}><h2>🏪 {account.shopName}</h2><LangBtn/></div>
 <div style={{display:"flex",justifyContent:"space-between"}}><span>{t.welcome} {user.name}</span><button onClick={()=>setUser(null)}>{t.logout}</button></div>
+  <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={{...inp,marginTop:12}}/>
 {lowStock.length>0&&<div style={{background:"#fee2e2",padding:12,borderRadius:8}}><b>⚠️ {t.low} {lowStock.length}</b>{lowStock.map((s,i)=><div key={i}>{s.name} - {s.qty} {t.left}</div>)}</div>}
 {totalDeni>0&&<div style={{background:"#fef3c7",padding:12,borderRadius:8,marginTop:8}}><b>{t.owed}: KSh {totalDeni}</b></div>}
