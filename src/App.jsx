@@ -5,7 +5,8 @@ sw:{welcome:"Karibu",logout:"Toka",dashboard:"Nyumbani",stock:"Stoki",sales:"Mau
 };
 export default function App(){
 const [lang,setLang]=useState(localStorage.getItem("bm_lang")||"en");const t=T[lang];
-const [account,setAccount]=useState(()=>JSON.parse(localStorage.getItem("bm_account")||"null"));
+const [account,setAccount]=useState(()=>JSON.parse(localStorage.getItem("bm_account")||"null"));const [selectedDate,setSelectedDate]=useState(new Date().toISOString().slice(0,10));
+  
 const [workers,setWorkers]=useState(()=>JSON.parse(localStorage.getItem("bm_workers")||"[]"));
 const [user,setUser]=useState(null);const [role,setRole]=useState("Owner");const [pin,setPin]=useState("");const [page,setPage]=useState("dashboard");
 const [stock,setStock]=useState(()=>JSON.parse(localStorage.getItem("bm_stock")||"[]"));
