@@ -22,7 +22,7 @@ export default function AuthGate({ children }) {
   const [phone,setPhone]=useState('')
   const [pin,setPin]=useState('')
   const [shop,setShop]=useState('')
-  const [question,setQuestion]=useState('What is your mother\'s name?')
+  const [question,setQuestion]=useState("What is your mother's name?")
   const [answer,setAnswer]=useState('')
   const [newPin,setNewPin]=useState('')
   const [foundQuestion,setFoundQuestion]=useState('')
@@ -112,19 +112,32 @@ export default function AuthGate({ children }) {
     const expired = !isAdmin && profile.trial_ends && new Date(profile.trial_ends) < new Date()
     if(expired) return (
       <div style={box}>
-<h2>Subscription Expired</h2><p>Pay <b>KSh 1,000</b> M-Pesa to <b>0728613573</b>, then WhatsApp payment screenshot to same number for 30 days.</p>
+        <h2>Subscription Expired</h2>
+        <p>Pay <b>KSh 1,000</b> M-Pesa to <b>0728613573</b>, then WhatsApp payment screenshot to same number for 30 days.</p>
         <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button>
       </div>
     )
     return (
       <div>
-{!isAdmin && <div onClick={async()=>{const c=prompt('DEMO: Pay KSh 1,000 M-Pesa to 0728613573\nEnter M-Pesa code:');if(!c||c.trim().length<8)return alert('Enter valid M-Pesa code');const end=new Date(Date.now()+30*86400000).toISOString();const{error}=await supabase.from('profiles').update({trial_ends:end,approved:true}).eq('id',profile.id);if(error)return alert(error.message);alert('Activated 30 days!');location.reload();}} style={{background:'#fde047',color:'#000',textAlign:'center',padding:8,fontSize:13,fontWeight:700,cursor:'pointer'}}>{profile.trial_ends?Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))+' days left':'Active'} • 👉 Click to Subscribe KSh 1,000</div>} 
-        
-        
-<div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-  <b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>          <span>
-<span style={{fontSize:11,opacity:.8}}>{isAdmin?'👑 Admin':profile.email}</span>
- <button onClick={()=>supabase.auth.signOut()}>Logout</button>
+        {!isAdmin && (
+          <div onClick={async()=>{
+            const c=prompt('DEMO: Pay KSh 1,000 M-Pesa to 0728613573\nEnter M-Pesa code:')
+            if(!c||c.trim().length<8) return alert('Enter valid M-Pesa code')
+            const end=new Date(Date.now()+30*86400000).toISOString()
+            const {error}=await supabase.from('profiles').update({trial_ends:end,approved:true}).eq('id',profile.id)
+            if(error) return alert(error.message)
+            alert('Activated 30 days!')
+            location.reload()
+          }} style={{background:'#fde047',color:'#000',textAlign:'center',padding:8,fontSize:13,fontWeight:700,cursor:'pointer',width:'100%',boxSizing:'border-box'}}>
+            {profile.trial_ends ? Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))+' days left' : 'Active'} - Click to Subscribe KSh 1,000
+          </div>
+        )}
+        <div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',width:'100%',boxSizing:'border-box'}}>
+          <b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>
+          <span>
+            <span style={{fontSize:11,opacity:.8}}>{isAdmin?'Admin':profile.email}</span>{' '}
+            {isAdmin && <button onClick={loadUsers}>Users</button>}{' '}
+            <button onClick={()=>supabase.auth.signOut()}>Logout</button>
           </span>
         </div>
         {showAdmin && isAdmin && (
@@ -137,7 +150,8 @@ export default function AuthGate({ children }) {
                 Last seen: {u.last_seen ? new Date(u.last_seen).toLocaleString() : 'Never'}<br/>
                 <button onClick={async()=>{
                   const d=new Date(Date.now()+30*24*60*60*1000).toISOString()
-                  await supabase.from('profiles').update({trial_ends:d}).eq('id',u.id); loadUsers()
+                  await supabase.from('profiles').update({trial_ends:d}).eq('id',u.id)
+                  loadUsers()
                 }}>Add 30 days</button>
               </div>
             ))}
@@ -148,6 +162,7 @@ export default function AuthGate({ children }) {
       </div>
     )
   }
+
   return (
     <div style={box}>
       <h2>Biashara Manager</h2>
@@ -157,12 +172,14 @@ export default function AuthGate({ children }) {
           <h3>Forgot PIN?</h3>
           <input style={inp} placeholder="Phone number" value={phone} onChange={e=>setPhone(e.target.value)} />
           {!foundQuestion && <button style={btn} onClick={findQuestion}>Find My Question</button>}
-          {foundQuestion && <>
-            <p><b>{foundQuestion}</b></p>
-            <input style={inp} placeholder="Your answer" value={answer} onChange={e=>setAnswer(e.target.value)} />
-            <input style={inp} type="password" inputMode="numeric" placeholder="New PIN (6+ numbers)" value={newPin} onChange={e=>setNewPin(e.target.value)} />
-            <button style={btn} onClick={resetPin}>Change PIN</button>
-          </>}
+          {foundQuestion && (
+            <>
+              <p><b>{foundQuestion}</b></p>
+              <input style={inp} placeholder="Your answer" value={answer} onChange={e=>setAnswer(e.target.value)} />
+              <input style={inp} type="password" inputMode="numeric" placeholder="New PIN (6+ numbers)" value={newPin} onChange={e=>setNewPin(e.target.value)} />
+              <button style={btn} onClick={resetPin}>Change PIN</button>
+            </>
+          )}
           <p><a href="#" onClick={e=>{e.preventDefault();setMode('login')}}>Back to Login</a></p>
         </div>
       ) : (
@@ -171,15 +188,17 @@ export default function AuthGate({ children }) {
           {mode==='signup' && <input style={inp} placeholder="Shop name" value={shop} onChange={e=>setShop(e.target.value)} />}
           <input style={inp} placeholder="Phone number e.g. 0728613573" value={phone} onChange={e=>setPhone(e.target.value)} />
           <input style={inp} type="password" inputMode="numeric" placeholder="PIN (6+ numbers)" value={pin} onChange={e=>setPin(e.target.value)} />
-          {mode==='signup' && <>
-            <select style={inp} value={question} onChange={e=>setQuestion(e.target.value)}>
-              <option>What is your mother's name?</option>
-              <option>What is your first school?</option>
-              <option>What town were you born in?</option>
-              <option>What is your favourite food?</option>
-            </select>
-            <input style={inp} placeholder="Security answer (remember it)" value={answer} onChange={e=>setAnswer(e.target.value)} />
-          </>}
+          {mode==='signup' && (
+            <>
+              <select style={inp} value={question} onChange={e=>setQuestion(e.target.value)}>
+                <option>What is your mother's name?</option>
+                <option>What is your first school?</option>
+                <option>What town were you born in?</option>
+                <option>What is your favourite food?</option>
+              </select>
+              <input style={inp} placeholder="Security answer (remember it)" value={answer} onChange={e=>setAnswer(e.target.value)} />
+            </>
+          )}
           <button style={btn}>{mode==='login' ? 'Login' : 'Create Account'}</button>
           {mode==='login' && <p><a href="#" onClick={e=>{e.preventDefault();setMode('forgot')}}>Forgot PIN?</a></p>}
           <p>
