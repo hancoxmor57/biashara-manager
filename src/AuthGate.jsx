@@ -38,6 +38,7 @@ export default function AuthGate({ children }) {
     if(data){
       localStorage.setItem('shopname_'+data.phone, data.shop_name||'')
       localStorage.setItem('bm_business_name', data.shop_name||'')
+      localStorage.setItem('bm_shop_phone', data.phone||'')
       sessionStorage.setItem('bm_role','owner')
       await supabase.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',u.id)
     }
@@ -83,20 +84,29 @@ export default function AuthGate({ children }) {
     const list = JSON.parse(localStorage.getItem(key)||'[]')
     list.push({name:name.trim(), pin:wpin.trim()})
     localStorage.setItem(key, JSON.stringify(list))
+    const bm = JSON.parse(localStorage.getItem('bm_workers')||'[]')
+    bm.push({name:name.trim(), pin:wpin.trim()})
+    localStorage.setItem('bm_workers', JSON.stringify(bm))
     localStorage.setItem('shopname_'+profile.phone, profile.shop_name||'')
+    localStorage.setItem('bm_shop_phone', profile.phone||'')
     alert('Worker '+name+' created. Worker login: Shop phone '+profile.phone+' + PIN '+wpin)
   }
 
   function workerLogin(e){
     e.preventDefault(); setMsg('')
     const p = cleanPhone(phone)
-    const list = JSON.parse(localStorage.getItem('workers_'+p)||'[]')
-    const w = list.find(x=>x.pin===pin.trim())
-    if(!w) return setMsg('Wrong shop phone or worker PIN. Owner must create worker first on this phone.')
-    const session = {name:w.name, phone:p, shop_name:localStorage.getItem('shopname_'+p)||'Biashara Manager'}
+    const enteredPin = pin.trim()
+    const list1 = JSON.parse(localStorage.getItem('workers_'+p)||'[]')
+    const list2 = JSON.parse(localStorage.getItem('bm_workers')||'[]')
+    const savedShopPhone = cleanPhone(localStorage.getItem('bm_shop_phone')||'')
+    let w = list1.find(x=>String(x.pin)===enteredPin)
+    if(!w && savedShopPhone===p) w = list2.find(x=>String(x.pin)===enteredPin)
+    if(!w) return setMsg('Wrong shop phone or worker PIN. Login as owner, click + Worker at top, create PIN 5555, logout, try again.')
+    const shopName = localStorage.getItem('shopname_'+p) || localStorage.getItem('bm_business_name') || 'Biashara Manager'
+    const session = {name:w.name, phone:p, shop_name:shopName}
     sessionStorage.setItem('bm_worker', JSON.stringify(session))
     sessionStorage.setItem('bm_role','worker')
-    localStorage.setItem('bm_business_name', session.shop_name)
+    localStorage.setItem('bm_business_name', shopName)
     setWorker(session)
   }
 
@@ -130,6 +140,7 @@ export default function AuthGate({ children }) {
         if(perr) return setMsg(perr.message)
         localStorage.setItem('shopname_'+p, shop.trim())
         localStorage.setItem('bm_business_name', shop.trim())
+        localStorage.setItem('bm_shop_phone', p)
         setProfile(newProfile)
       }
     }
