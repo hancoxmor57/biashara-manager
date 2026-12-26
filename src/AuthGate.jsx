@@ -112,8 +112,7 @@ export default function AuthGate({ children }) {
     const expired = !isAdmin && profile.trial_ends && new Date(profile.trial_ends) < new Date()
     if(expired) return (
       <div style={box}>
-        <h2>Trial Expired</h2>
-        <p>Your free trial has ended. Contact admin: <b>{ADMIN_PHONE}</b></p>
+<h2>Subscription Expired</h2><p>Pay <b>KSh 1,000</b> M-Pesa to <b>0728613573</b>, then WhatsApp payment screenshot to same number for 30 days.</p>
         <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button>
       </div>
     )
@@ -121,8 +120,8 @@ export default function AuthGate({ children }) {
       <div>
         <div style={{display:'flex',justifyContent:'space-between',padding:12,fontFamily:'sans-serif',background:'#eef7f1'}}>
 <b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>          <span>
-            {isAdmin && <button onClick={loadUsers}>Admin</button>}{' '}
-            <button onClick={()=>supabase.auth.signOut()}>Logout</button>
+<span style={{fontSize:11,opacity:.8}}>{isAdmin?'👑 Admin':profile.email}</span>
+{!isAdmin && <span style={{fontSize:11,background:'#fff',color:'#0f766e',padding:'3px 8px',borderRadius:20,fontWeight:700}}>{Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))} days left • Pay KSh 1,000 M-Pesa 0728613573</span>}            <button onClick={()=>supabase.auth.signOut()}>Logout</button>
           </span>
         </div>
         {showAdmin && isAdmin && (
