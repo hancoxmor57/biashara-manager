@@ -71,6 +71,7 @@ export default function AuthGate({ children }) {
     localStorage.setItem('bm_business_name', name.trim())
     setProfile({...profile, shop_name:name.trim()})
     alert('Business name saved: '+name.trim())
+    location.reload()
   }
 
   function addWorker(){
@@ -158,7 +159,7 @@ export default function AuthGate({ children }) {
     return (
       <div>
         <div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',width:'100%',boxSizing:'border-box'}}>
-          <b style={{fontSize:18}}>{worker.shop_name}</b>
+          <b style={{fontSize:18}}>Biashara Manager</b>
           <span>Worker: {worker.name} <button onClick={()=>{sessionStorage.removeItem('bm_worker');sessionStorage.removeItem('bm_role');setWorker(null)}}>Logout</button></span>
         </div>
         {children}
@@ -171,8 +172,8 @@ export default function AuthGate({ children }) {
     const expired = !isAdmin && profile.trial_ends && new Date(profile.trial_ends) < new Date()
     if(expired) return (
       <div style={box}>
-        <h2>{profile.shop_name || 'Biashara Manager'}</h2>
-        <h3>Subscription Expired</h3>
+        <h2>Biashara Manager</h2>
+        <h3>{profile.shop_name || ''} - Subscription Expired</h3>
         <p>Pay <b>KSh 1,000</b> M-Pesa to <b>0728613573</b>, then WhatsApp payment screenshot to same number for 30 days.</p>
         <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button>
       </div>
@@ -193,7 +194,7 @@ export default function AuthGate({ children }) {
           </div>
         )}
         <div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',width:'100%',boxSizing:'border-box'}}>
-          <b style={{fontSize:18}}>{profile.shop_name || 'Biashara Manager'}</b>
+          <b style={{fontSize:18}}>Biashara Manager</b>
           <span>
             {isAdmin && <span style={{fontSize:11,opacity:.8}}>Admin </span>}
             <button onClick={editBusinessName}>✏️ Business Name</button>{' '}
