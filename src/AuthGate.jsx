@@ -37,6 +37,7 @@ export default function AuthGate({ children }) {
     setProfile(data || null)
     if(data){
       localStorage.setItem('shopname_'+data.phone, data.shop_name||'')
+      localStorage.setItem('bm_business_name', data.shop_name||'')
       sessionStorage.setItem('bm_role','owner')
       await supabase.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',u.id)
     }
@@ -61,6 +62,17 @@ export default function AuthGate({ children }) {
     setShowAdmin(true)
   }
 
+  async function editBusinessName(){
+    const name = prompt('Type your business name e.g. Hancox Shop', profile.shop_name||'')
+    if(!name || !name.trim()) return
+    const {error} = await supabase.from('profiles').update({shop_name:name.trim()}).eq('id',profile.id)
+    if(error) return alert(error.message)
+    localStorage.setItem('shopname_'+profile.phone, name.trim())
+    localStorage.setItem('bm_business_name', name.trim())
+    setProfile({...profile, shop_name:name.trim()})
+    alert('Business name saved: '+name.trim())
+  }
+
   function addWorker(){
     const name = prompt('Worker name e.g. John')
     if(!name) return
@@ -83,6 +95,7 @@ export default function AuthGate({ children }) {
     const session = {name:w.name, phone:p, shop_name:localStorage.getItem('shopname_'+p)||'Biashara Manager'}
     sessionStorage.setItem('bm_worker', JSON.stringify(session))
     sessionStorage.setItem('bm_role','worker')
+    localStorage.setItem('bm_business_name', session.shop_name)
     setWorker(session)
   }
 
@@ -95,7 +108,7 @@ export default function AuthGate({ children }) {
       if(error) setMsg('Wrong phone number or PIN')
     } else {
       if(pin.length<6) return setMsg('PIN must be at least 6 numbers')
-      if(!shop.trim()) return setMsg('Enter shop name')
+      if(!shop.trim()) return setMsg('Enter business name')
       if(!answer.trim()) return setMsg('Enter security answer')
       const {data,error} = await supabase.auth.signUp({email:fakeEmail(p),password:pin})
       if(error) return setMsg(error.message)
@@ -115,6 +128,7 @@ export default function AuthGate({ children }) {
         const {error:perr} = await supabase.from('profiles').upsert(newProfile)
         if(perr) return setMsg(perr.message)
         localStorage.setItem('shopname_'+p, shop.trim())
+        localStorage.setItem('bm_business_name', shop.trim())
         setProfile(newProfile)
       }
     }
@@ -182,6 +196,7 @@ export default function AuthGate({ children }) {
           <b style={{fontSize:18}}>{profile.shop_name || 'Biashara Manager'}</b>
           <span>
             {isAdmin && <span style={{fontSize:11,opacity:.8}}>Admin </span>}
+            <button onClick={editBusinessName}>✏️ Business Name</button>{' '}
             <button onClick={addWorker}>+ Worker</button>{' '}
             {isAdmin && <button onClick={loadUsers}>Users</button>}{' '}
             <button onClick={()=>supabase.auth.signOut()}>Logout</button>
