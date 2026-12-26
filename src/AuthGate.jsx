@@ -118,7 +118,9 @@ export default function AuthGate({ children }) {
     )
     return (
       <div>
-{!isAdmin && <div onClick={async()=>{const c=prompt('DEMO: Pay KSh 1,000 M-Pesa to 0728613573\nEnter M-Pesa code:');if(!c||c.trim().length<8)return alert('Enter valid M-Pesa code');const end=new Date(Date.now()+30*86400000).toISOString();const{error}=await supabase.from('profiles').update({trial_ends:end,approved:true}).eq('id',profile.id);if(error)return alert(error.message);alert('Activated 30 days!');location.reload();}} style={{background:'#fde047',color:'#000',textAlign:'center',padding:8,fontSize:13,fontWeight:700,cursor:'pointer'}}>{profile.trial_ends?Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))+' days left':'Active'} • 👉 Click to Subscribe KSh 1,000</div>}        <div style={{display:'flex',justifyContent:'space-between',padding:12,fontFamily:'sans-serif',background:'#eef7f1'}}><div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>   
+{!isAdmin && <div onClick={async()=>{const c=prompt('DEMO: Pay KSh 1,000 M-Pesa to 0728613573\nEnter M-Pesa code:');if(!c||c.trim().length<8)return alert('Enter valid M-Pesa code');const end=new Date(Date.now()+30*86400000).toISOString();const{error}=await supabase.from('profiles').update({trial_ends:end,approved:true}).eq('id',profile.id);if(error)return alert(error.message);alert('Activated 30 days!');location.reload();}} style={{background:'#fde047',color:'#000',textAlign:'center',padding:8,fontSize:13,fontWeight:700,cursor:'pointer'}}>{profile.trial_ends?Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))+' days left':'Active'} • 👉 Click to Subscribe KSh 1,000</div>} 
+        
+        
 <div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
   <b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>          <span>
 <span style={{fontSize:11,opacity:.8}}>{isAdmin?'👑 Admin':profile.email}</span>
