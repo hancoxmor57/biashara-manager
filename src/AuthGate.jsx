@@ -118,10 +118,11 @@ export default function AuthGate({ children }) {
     )
     return (
       <div>
-        <div style={{display:'flex',justifyContent:'space-between',padding:12,fontFamily:'sans-serif',background:'#eef7f1'}}>
+       {!isAdmin && <div style={{background:'#fde047',color:'#000',textAlign:'center',padding:8,fontSize:13,fontWeight:700}}>{profile.trial_ends?Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))+' days left':'Active'} • Pay KSh 1,000 M-Pesa 0728613573</div>} 
+        <div style={{display:'flex',justifyContent:'space-between',padding:12,fontFamily:'sans-serif',background:'#eef7f1'}}>     
 <b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>          <span>
 <span style={{fontSize:11,opacity:.8}}>{isAdmin?'👑 Admin':profile.email}</span>
-{!isAdmin && <span style={{fontSize:11,background:'#fff',color:'#0f766e',padding:'3px 8px',borderRadius:20,fontWeight:700}}>{Math.max(0,Math.ceil((new Date(profile.trial_ends)-Date.now())/86400000))} days left • Pay KSh 1,000 M-Pesa 0728613573</span>}            <button onClick={()=>supabase.auth.signOut()}>Logout</button>
+ <button onClick={()=>supabase.auth.signOut()}>Logout</button>
           </span>
         </div>
         {showAdmin && isAdmin && (
