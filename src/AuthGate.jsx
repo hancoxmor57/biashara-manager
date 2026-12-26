@@ -29,12 +29,17 @@ export default function AuthGate({ children }) {
   const [msg,setMsg]=useState('')
   const [users,setUsers]=useState([])
   const [showAdmin,setShowAdmin]=useState(false)
+  const [worker,setWorker]=useState(()=>JSON.parse(sessionStorage.getItem('bm_worker')||'null'))
 
   async function loadProfile(u){
     if(!u){ setProfile(null); setLoading(false); return }
     const {data} = await supabase.from('profiles').select('*').eq('id',u.id).single()
     setProfile(data || null)
-    if(data) await supabase.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',u.id)
+    if(data){
+      localStorage.setItem('shopname_'+data.phone, data.shop_name||'')
+      sessionStorage.setItem('bm_role','owner')
+      await supabase.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',u.id)
+    }
     setLoading(false)
   }
 
@@ -54,6 +59,31 @@ export default function AuthGate({ children }) {
     const {data} = await supabase.from('profiles').select('*').order('created_at',{ascending:false})
     setUsers(data || [])
     setShowAdmin(true)
+  }
+
+  function addWorker(){
+    const name = prompt('Worker name e.g. John')
+    if(!name) return
+    const wpin = prompt('Worker PIN e.g. 5555')
+    if(!wpin || wpin.length<4) return alert('Worker PIN must be at least 4 numbers')
+    const key = 'workers_'+profile.phone
+    const list = JSON.parse(localStorage.getItem(key)||'[]')
+    list.push({name:name.trim(), pin:wpin.trim()})
+    localStorage.setItem(key, JSON.stringify(list))
+    localStorage.setItem('shopname_'+profile.phone, profile.shop_name||'')
+    alert('Worker '+name+' created. Worker login: Shop phone '+profile.phone+' + PIN '+wpin)
+  }
+
+  function workerLogin(e){
+    e.preventDefault(); setMsg('')
+    const p = cleanPhone(phone)
+    const list = JSON.parse(localStorage.getItem('workers_'+p)||'[]')
+    const w = list.find(x=>x.pin===pin.trim())
+    if(!w) return setMsg('Wrong shop phone or worker PIN. Owner must create worker first on this phone.')
+    const session = {name:w.name, phone:p, shop_name:localStorage.getItem('shopname_'+p)||'Biashara Manager'}
+    sessionStorage.setItem('bm_worker', JSON.stringify(session))
+    sessionStorage.setItem('bm_role','worker')
+    setWorker(session)
   }
 
   async function submit(e){
@@ -84,6 +114,7 @@ export default function AuthGate({ children }) {
         }
         const {error:perr} = await supabase.from('profiles').upsert(newProfile)
         if(perr) return setMsg(perr.message)
+        localStorage.setItem('shopname_'+p, shop.trim())
         setProfile(newProfile)
       }
     }
@@ -108,6 +139,18 @@ export default function AuthGate({ children }) {
   }
 
   if(loading) return <div style={box}>Loading...</div>
+
+  if(worker && !user){
+    return (
+      <div>
+        <div style={{background:'#0f766e',color:'#fff',padding:'10px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',width:'100%',boxSizing:'border-box'}}>
+          <b style={{fontSize:18}}>{worker.shop_name}</b>
+          <span>Worker: {worker.name} <button onClick={()=>{sessionStorage.removeItem('bm_worker');sessionStorage.removeItem('bm_role');setWorker(null)}}>Logout</button></span>
+        </div>
+        {children}
+      </div>
+    )
+  }
 
   if(user && profile){
     const isAdmin = profile.is_admin || profile.phone===ADMIN_PHONE
@@ -139,6 +182,7 @@ export default function AuthGate({ children }) {
           <b style={{fontSize:18}}>{profile.shop_name || 'Biashara Manager'}</b>
           <span>
             {isAdmin && <span style={{fontSize:11,opacity:.8}}>Admin </span>}
+            <button onClick={addWorker}>+ Worker</button>{' '}
             {isAdmin && <button onClick={loadUsers}>Users</button>}{' '}
             <button onClick={()=>supabase.auth.signOut()}>Logout</button>
           </span>
@@ -170,7 +214,15 @@ export default function AuthGate({ children }) {
     <div style={box}>
       <h2>Biashara Manager</h2>
       {msg && <p style={{color:'red'}}>{msg}</p>}
-      {mode==='forgot' ? (
+      {mode==='worker' ? (
+        <form onSubmit={workerLogin}>
+          <h3>Worker Login</h3>
+          <input style={inp} placeholder="Shop phone number" value={phone} onChange={e=>setPhone(e.target.value)} />
+          <input style={inp} type="password" inputMode="numeric" placeholder="Worker PIN" value={pin} onChange={e=>setPin(e.target.value)} />
+          <button style={btn}>Login as Worker</button>
+          <p><a href="#" onClick={e=>{e.preventDefault();setMode('login')}}>Owner Login</a></p>
+        </form>
+      ) : mode==='forgot' ? (
         <div>
           <h3>Forgot PIN?</h3>
           <input style={inp} placeholder="Phone number" value={phone} onChange={e=>setPhone(e.target.value)} />
@@ -187,8 +239,8 @@ export default function AuthGate({ children }) {
         </div>
       ) : (
         <form onSubmit={submit}>
-          <h3>{mode==='login' ? 'Login' : 'Create Account'}</h3>
-          {mode==='signup' && <input style={inp} placeholder="Shop name" value={shop} onChange={e=>setShop(e.target.value)} />}
+          <h3>{mode==='login' ? 'Owner Login' : 'Create Account'}</h3>
+          {mode==='signup' && <input style={inp} placeholder="Business / Shop name" value={shop} onChange={e=>setShop(e.target.value)} />}
           <input style={inp} placeholder="Phone number e.g. 0728613573" value={phone} onChange={e=>setPhone(e.target.value)} />
           <input style={inp} type="password" inputMode="numeric" placeholder="PIN (6+ numbers)" value={pin} onChange={e=>setPin(e.target.value)} />
           {mode==='signup' && (
@@ -202,7 +254,8 @@ export default function AuthGate({ children }) {
               <input style={inp} placeholder="Security answer (remember it)" value={answer} onChange={e=>setAnswer(e.target.value)} />
             </>
           )}
-          <button style={btn}>{mode==='login' ? 'Login' : 'Create Account'}</button>
+          <button style={btn}>{mode==='login' ? 'Login as Owner' : 'Create Account'}</button>
+          {mode==='login' && <button type="button" style={{...btn,background:'#334155'}} onClick={()=>setMode('worker')}>Worker Login</button>}
           {mode==='login' && <p><a href="#" onClick={e=>{e.preventDefault();setMode('forgot')}}>Forgot PIN?</a></p>}
           <p>
             {mode==='login'
