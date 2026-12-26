@@ -120,8 +120,7 @@ export default function AuthGate({ children }) {
     return (
       <div>
         <div style={{display:'flex',justifyContent:'space-between',padding:12,fontFamily:'sans-serif',background:'#eef7f1'}}>
-          <b>{profile.shop_name} ({profile.phone})</b>
-          <span>
+<b>{profile.shop_name||'Biashara Manager'} {profile.phone?'('+profile.phone+')':''}</b>          <span>
             {isAdmin && <button onClick={loadUsers}>Admin</button>}{' '}
             <button onClick={()=>supabase.auth.signOut()}>Logout</button>
           </span>
