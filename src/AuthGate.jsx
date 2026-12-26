@@ -145,7 +145,7 @@ export default function AuthGate({ children }) {
         {children}
       </div>
     )
-
+  }
   return (
     <div style={box}>
       <h2>Biashara Manager</h2>
