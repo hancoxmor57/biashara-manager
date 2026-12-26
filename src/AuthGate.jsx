@@ -7,7 +7,7 @@ const inp = {width:'100%',padding:12,margin:'6px 0',border:'1px solid #ccc',bord
 const btn = {width:'100%',padding:13,marginTop:10,background:'#0a7a42',color:'#fff',border:0,borderRadius:8,fontWeight:'bold',cursor:'pointer'}
 
 function cleanPhone(p){
-  let x = (p||'').replace(/\D/g,'')
+  let x = String(p||'').replace(/\D/g,'')
   if(x.startsWith('254')) x = '0' + x.slice(3)
   if(x.length===9 && (x[0]==='7' || x[0]==='1')) x = '0' + x
   return x
@@ -33,14 +33,18 @@ export default function AuthGate({ children }) {
 
   async function loadProfile(u){
     if(!u){ setProfile(null); setLoading(false); return }
+    const emailPhone = cleanPhone((u.email||'').split('@')[0])
     const {data} = await supabase.from('profiles').select('*').eq('id',u.id).single()
-    setProfile(data || null)
     if(data){
-      localStorage.setItem('shopname_'+data.phone, data.shop_name||'')
-      localStorage.setItem('bm_business_name', data.shop_name||'')
-      localStorage.setItem('bm_shop_phone', data.phone||'')
+      const fixed = {...data, phone: cleanPhone(data.phone) || emailPhone}
+      setProfile(fixed)
+      localStorage.setItem('shopname_'+fixed.phone, fixed.shop_name||'')
+      localStorage.setItem('bm_business_name', fixed.shop_name||'')
+      localStorage.setItem('bm_shop_phone', fixed.phone||'')
       sessionStorage.setItem('bm_role','owner')
-      await supabase.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',u.id)
+      await supabase.from('profiles').update({phone:fixed.phone,last_seen:new Date().toISOString()}).eq('id',u.id)
+    } else {
+      setProfile(null)
     }
     setLoading(false)
   }
@@ -76,37 +80,40 @@ export default function AuthGate({ children }) {
   }
 
   function addWorker(){
+    const shopPhone = cleanPhone(profile.phone) || cleanPhone((user?.email||'').split('@')[0])
+    if(!shopPhone) return alert('Shop phone missing. Logout and login again.')
     const name = prompt('Worker name e.g. John')
     if(!name) return
     const wpin = prompt('Worker PIN e.g. 5555')
     if(!wpin || wpin.length<4) return alert('Worker PIN must be at least 4 numbers')
-    const key = 'workers_'+profile.phone
+    const key = 'workers_'+shopPhone
     const list = JSON.parse(localStorage.getItem(key)||'[]')
     list.push({name:name.trim(), pin:wpin.trim()})
     localStorage.setItem(key, JSON.stringify(list))
     const bm = JSON.parse(localStorage.getItem('bm_workers')||'[]')
     bm.push({name:name.trim(), pin:wpin.trim()})
     localStorage.setItem('bm_workers', JSON.stringify(bm))
-    localStorage.setItem('shopname_'+profile.phone, profile.shop_name||'')
-    localStorage.setItem('bm_shop_phone', profile.phone||'')
-    alert('Worker '+name+' created. Worker login: Shop phone '+profile.phone+' + PIN '+wpin)
+    localStorage.setItem('shopname_'+shopPhone, profile.shop_name||'')
+    localStorage.setItem('bm_shop_phone', shopPhone)
+    alert('Worker '+name+' created. Worker login: Shop phone '+shopPhone+' + PIN '+wpin)
   }
 
   function workerLogin(e){
     e.preventDefault(); setMsg('')
     const p = cleanPhone(phone)
     const enteredPin = pin.trim()
+    if(p.length!==10) return setMsg('Enter shop phone e.g. 0101008130')
     const list1 = JSON.parse(localStorage.getItem('workers_'+p)||'[]')
     const list2 = JSON.parse(localStorage.getItem('bm_workers')||'[]')
-    const savedShopPhone = cleanPhone(localStorage.getItem('bm_shop_phone')||'')
     let w = list1.find(x=>String(x.pin)===enteredPin)
-    if(!w && savedShopPhone===p) w = list2.find(x=>String(x.pin)===enteredPin)
-    if(!w) return setMsg('Wrong shop phone or worker PIN. Login as owner, click + Worker at top, create PIN 5555, logout, try again.')
+    if(!w) w = list2.find(x=>String(x.pin)===enteredPin)
+    if(!w) return setMsg('PIN not in worker list. Check Workers list PIN exactly, e.g. 55555 is not 5555.')
     const shopName = localStorage.getItem('shopname_'+p) || localStorage.getItem('bm_business_name') || 'Biashara Manager'
     const session = {name:w.name, phone:p, shop_name:shopName}
     sessionStorage.setItem('bm_worker', JSON.stringify(session))
     sessionStorage.setItem('bm_role','worker')
     localStorage.setItem('bm_business_name', shopName)
+    localStorage.setItem('bm_shop_phone', p)
     setWorker(session)
   }
 
