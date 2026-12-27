@@ -1,175 +1,60 @@
-import {useEffect,useState} from 'react'
-import {supabase} from '../supabase.js'
-const ADMIN='0728613573',PAYBILL='12345',ACC='21212',PRICE=1000
-const WA='https://wa.me/254728613573?text=Hello%2C%20I%20need%20help%20with%20Biashara%20Manager'
-const box={maxWidth:420,margin:'40px auto',padding:24,fontFamily:'sans-serif'}
-const inp={width:'100%',padding:12,margin:'6px 0',border:'1px solid #ccc',borderRadius:8,boxSizing:'border-box'}
-const btn={width:'100%',padding:13,marginTop:10,background:'#0a7a42',color:'#fff',border:0,borderRadius:8,fontWeight:'bold',cursor:'pointer'}
-const pay={...btn,background:'#fde047',color:'#000'}
-const wa={...btn,background:'#2563eb',display:'block',textAlign:'center',textDecoration:'none',boxSizing:'border-box'}
-const waS={background:'#2563eb',color:'#fff',border:0,borderRadius:6,padding:'6px 10px',fontWeight:'bold'}
-const clean=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('254'))x='0'+x.slice(3);if(x.length==9)x='0'+x;return x}
-const mail=p=>clean(p)+'@biashara.local'
-
-export default function AuthGate({children}){
-const[user,setUser]=useState(null),[prof,setProf]=useState(null),[load,setLoad]=useState(true)
-const[mode,setMode]=useState('login'),[phone,setPhone]=useState(''),[pin,setPin]=useState('')
-const[shop,setShop]=useState(''),[q,setQ]=useState("What is your mother's name?"),[ans,setAns]=useState('')
-const[newPin,setNewPin]=useState(''),[fq,setFq]=useState(''),[msg,setMsg]=useState('')
-const[showW,setShowW]=useState(false),[list,setList]=useState([]),[users,setUsers]=useState([])
-const[worker,setWorker]=useState(()=>JSON.parse(sessionStorage.getItem('bm_worker')||'null'))
-
-async function loadProf(u){
- if(!u){setProf(null);setLoad(false);return}
- const{data}=await supabase.from('profiles').select('*').eq('id',u.id).single()
- if(data){
-  let f={...data,phone:clean(data.phone)||clean(u.email.split('@')[0])}
-  if(!f.trial_ends)f.trial_ends=new Date(Date.now()+7*864e5).toISOString()
-  setProf(f);localStorage.setItem('bm_business_name',f.shop_name||'')
-  localStorage.setItem('bm_shop_phone',f.phone);localStorage.setItem('shopname_'+f.phone,f.shop_name||'')
-  sessionStorage.setItem('bm_role','owner')
-  await supabase.from('profiles').update({phone:f.phone,trial_ends:f.trial_ends,last_seen:new Date().toISOString()}).eq('id',u.id)
- }
- setLoad(false)
-}
-useEffect(()=>{
- supabase.auth.getSession().then(({data})=>{setUser(data.session?.user||null);loadProf(data.session?.user||null)})
- const{data:l}=supabase.auth.onAuthStateChange((e,s)=>{setUser(s?.user||null);loadProf(s?.user||null)})
- return()=>l.subscription.unsubscribe()
-},[])
-
-const myPhone=()=>clean(prof?.phone)||clean(user?.email?.split('@')[0])
-function getW(p){
- let a=[],b=[];try{a=JSON.parse(localStorage.getItem('workers_'+p)||'[]')}catch{}
- try{b=JSON.parse(localStorage.getItem('bm_workers')||'[]')}catch{}
- b.forEach(w=>{if(!a.some(x=>x.name==w.name&&String(x.pin)==String(w.pin)))a.push(w)});return a
-}
-function saveW(p,l){localStorage.setItem('workers_'+p,JSON.stringify(l));localStorage.setItem('bm_workers',JSON.stringify(l));setList(l)}
-function openW(){setList(getW(myPhone()));setShowW(true)}
-function delW(i){if(confirm('Delete '+list[i].name+'?')){saveW(myPhone(),list.filter((x,j)=>j!=i));alert('Deleted. Refresh page.')}}
-function duty(i){let l=list.map((w,j)=>j==i?{...w,offDuty:!w.offDuty}:w);saveW(myPhone(),l);alert(l[i].name+(l[i].offDuty?' OFF DUTY':' ON DUTY'))}
-function addW(){
- let p=myPhone(),name=prompt('Worker name');if(!name)return
- let wp=prompt('Worker PIN e.g. 5555');if(!wp||wp.length<4)return alert('PIN 4+ numbers')
- let l=getW(p);if(l.some(w=>String(w.pin)==wp.trim()))return alert('PIN already used')
- l.push({name:name.trim(),pin:wp.trim(),offDuty:false});saveW(p,l);setShowW(true)
- alert(name+' created. Login shop phone '+p+' PIN '+wp)
-}
-async function subscribe(){
- let code=prompt('Pay KSh '+PRICE+'\nM-Pesa Pay Bill\nBusiness: '+PAYBILL+'\nAccount: '+ACC+'\nAmount: '+PRICE+'\n\nEnter M-Pesa code:')
- if(!code)return;code=code.trim().toUpperCase()
- if(!/^[A-Z0-9]{10}$/.test(code))return alert('Wrong M-Pesa code')
- let start=new Date(prof.trial_ends)>new Date()?new Date(prof.trial_ends).getTime():Date.now()
- let{error}=await supabase.from('profiles').update({trial_ends:new Date(start+30*864e5).toISOString(),approved:true}).eq('id',prof.id)
- if(error)return alert(error.message);alert('Activated 30 days');location.reload()
-}
-async function editName(){
- let n=prompt('Business name',prof.shop_name||'');if(!n)return
- await supabase.from('profiles').update({shop_name:n.trim()}).eq('id',prof.id)
- localStorage.setItem('bm_business_name',n.trim());location.reload()
-}
-async function loadUsers(){
- let{data}=await supabase.from('profiles').select('*').order('created_at',{ascending:false});setUsers(data||[])
-}
-function workerLogin(e){
- e.preventDefault();let p=clean(phone),w=getW(p).find(x=>String(x.pin)==pin.trim())
- if(!w)return setMsg('PIN not in worker list')
- if(w.offDuty)return setMsg(w.name+', you are OFF DUTY')
- let s={name:w.name,phone:p,shop_name:localStorage.getItem('shopname_'+p)||'Biashara Manager'}
- sessionStorage.setItem('bm_worker',JSON.stringify(s));sessionStorage.setItem('bm_role','worker');setWorker(s)
-}
-async function submit(e){
- e.preventDefault();let p=clean(phone);if(p.length!=10)return setMsg('Enter phone e.g. 0712345678')
- if(mode=='login'){
-  let{error}=await supabase.auth.signInWithPassword({email:mail(p),password:pin})
-  if(error)setMsg('Wrong phone or PIN')
- }else{
-  if(pin.length<6)return setMsg('PIN 6+ numbers')
-  if(!shop||!ans)return setMsg('Enter shop name and security answer')
-  let{data,error}=await supabase.auth.signUp({email:mail(p),password:pin})
-  if(error)return setMsg(error.message)
-  let id=data.user?.id
-  if(!data.session){let s=await supabase.auth.signInWithPassword({email:mail(p),password:pin});id=s.data.user?.id}
-  let np={id,email:mail(p),shop_name:shop.trim(),phone:p,trial_ends:new Date(Date.now()+7*864e5).toISOString(),is_admin:p==ADMIN,security_question:q,security_answer:ans.trim().toLowerCase(),last_seen:new Date().toISOString()}
-  let{error:e2}=await supabase.from('profiles').upsert(np);if(e2)return setMsg(e2.message)
-  localStorage.setItem('bm_business_name',shop.trim());setProf(np)
- }
-}
-async function findQ(){
- let{data,error}=await supabase.rpc('get_security_question',{p_phone:clean(phone)})
- if(error||!data)return setMsg('Phone not found');setFq(data)
-}
-async function reset(){
- let{data,error}=await supabase.rpc('reset_pin_by_security',{p_phone:clean(phone),p_answer:ans.trim().toLowerCase(),p_new_pin:newPin})
- if(error||!data)return setMsg('Wrong answer');setMsg('PIN changed, login now');setMode('login')
-}
-
-if(load)return<div style={box}>Loading...</div>
-if(worker&&!user)return<div>
- <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap'}}>
- <b>Biashara Manager</b><span><a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a> Worker: {worker.name} <button onClick={()=>{sessionStorage.clear();setWorker(null)}}>Logout</button></span></div>{children}</div>
-
-if(user&&prof){
- let admin=prof.is_admin||prof.phone==ADMIN
- let days=Math.max(0,Math.ceil((new Date(prof.trial_ends)-Date.now())/864e5))
- if(!admin&&new Date(prof.trial_ends)<new Date())return<div style={box}>
-  <h2>Biashara Manager</h2><h3>Free Trial Ended</h3>
-  <p>Pay KSh {PRICE}<br/>Paybill: <b>{PAYBILL}</b><br/>Account: <b>{ACC}</b></p>
-  <button style={pay} onClick={subscribe}>💳 I Have Paid</button>
-  <a style={wa} href={WA} target="_blank">💬 WhatsApp</a>
-  <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button></div>
- return<div>
-  {!admin&&<div onClick={subscribe} style={{background:'#fde047',textAlign:'center',padding:8,fontWeight:700,cursor:'pointer'}}>🎁 Free Trial: {days} days left - 💳 Click to Subscribe KSh {PRICE} Paybill {PAYBILL} Acc {ACC}</div>}
-  <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
-   <b>Biashara Manager</b><span>
-   <a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a>{' '}
-   <button onClick={editName}>✏️ Name</button>{' '}
-   <button onClick={addW}>+ Worker</button>{' '}
-   <button onClick={openW}>👥 Workers</button>{' '}
-   {admin&&<button onClick={loadUsers}>Users</button>}{' '}
-   <button onClick={()=>supabase.auth.signOut()}>Logout</button></span></div>
-  {showW&&<div style={{padding:16,fontFamily:'sans-serif',background:'#f8fafc'}}>
-   <h3>👥 Workers ({list.length})</h3>
-   {list.map((w,i)=><div key={i} style={{background:'#fff',border:'1px solid #ddd',borderRadius:8,padding:12,marginBottom:10}}>
-    <b>{w.name}</b> PIN: {w.pin}<br/>{w.offDuty?<b style={{color:'red'}}>🔴 OFF DUTY</b>:<b style={{color:'green'}}>🟢 ON DUTY</b>}<br/><br/>
-    <button onClick={()=>duty(i)} style={{background:w.offDuty?'#16a34a':'#f59e0b',color:'#fff',border:0,borderRadius:6,padding:'8px 12px',fontWeight:'bold'}}>{w.offDuty?'✅ ON DUTY':'⏸️ OFF DUTY'}</button>{' '}
-    <button onClick={()=>delW(i)} style={{background:'#dc2626',color:'#fff',border:0,borderRadius:6,padding:'8px 12px',fontWeight:'bold'}}>🗑️ Delete</button></div>)}
-   <button onClick={()=>setShowW(false)}>Close</button></div>}
-  {users.length>0&&<div style={{padding:16}}><h3>Users ({users.length})</h3>
-   {users.map(u=><div key={u.id} style={{borderBottom:'1px solid #ddd',padding:8}}><b>{u.shop_name}</b> {u.phone}<br/>
-   Ends: {u.trial_ends?new Date(u.trial_ends).toLocaleDateString():'-'} Last: {u.last_seen?new Date(u.last_seen).toLocaleString():'Never'}<br/>
-   <button onClick={async()=>{await supabase.from('profiles').update({trial_ends:new Date(Date.now()+30*864e5).toISOString()}).eq('id',u.id);loadUsers()}}>Add 30 days</button></div>)}
-   <button onClick={()=>setUsers([])}>Close</button></div>}
-  {children}</div>
-}
-
-return<div style={box}><h2>Biashara Manager</h2>
-<p style={{background:'#fde047',padding:10,borderRadius:8,fontWeight:'bold',textAlign:'center'}}>🎁 Free Trial 7 Days</p>
-{msg&&<p style={{color:'red'}}>{msg}</p>}
-{mode=='worker'?<form onSubmit={workerLogin}><h3>Worker Login</h3>
-<input style={inp} placeholder="Shop phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
-<input style={inp} type="password" placeholder="Worker PIN" value={pin} onChange={e=>setPin(e.target.value)}/>
-<button style={btn}>Login as Worker</button>
-<p><a href="#" onClick={e=>{e.preventDefault();setMode('login')}}>Owner Login</a></p></form>
-:mode=='forgot'?<div><h3>Forgot PIN?</h3>
-<input style={inp} placeholder="Phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
-{!fq&&<button style={btn} onClick={findQ}>Find Question</button>}
-{fq&&<><p><b>{fq}</b></p>
-<input style={inp} placeholder="Answer" value={ans} onChange={e=>setAns(e.target.value)}/>
-<input style={inp} type="password" placeholder="New PIN" value={newPin} onChange={e=>setNewPin(e.target.value)}/>
-<button style={btn} onClick={reset}>Change PIN</button></>}
-<p><a href="#" onClick={e=>{e.preventDefault();setMode('login')}}>Back</a></p></div>
-:<form onSubmit={submit}><h3>{mode=='login'?'Owner Login':'Create Account - Free 7 Days'}</h3>
-{mode=='signup'&&<input style={inp} placeholder="Shop name" value={shop} onChange={e=>setShop(e.target.value)}/>}
-<input style={inp} placeholder="Phone e.g. 0712345678" value={phone} onChange={e=>setPhone(e.target.value)}/>
-<input style={inp} type="password" placeholder="PIN 6+ numbers" value={pin} onChange={e=>setPin(e.target.value)}/>
-{mode=='signup'&&<><select style={inp} value={q} onChange={e=>setQ(e.target.value)}>
-<option>What is your mother's name?</option><option>What is your first school?</option>
-<option>What town were you born in?</option><option>What is your favourite food?</option></select>
-<input style={inp} placeholder="Security answer" value={ans} onChange={e=>setAns(e.target.value)}/></>}
-<button style={btn}>{mode=='login'?'Login as Owner':'Create Account'}</button>
-{mode=='login'&&<button type="button" style={{...btn,background:'#334155'}} onClick={()=>setMode('worker')}>Worker Login</button>}
-{mode=='login'&&<p><a href="#" onClick={e=>{e.preventDefault();setMode('forgot')}}>Forgot PIN?</a></p>}
-<p><a href="#" onClick={e=>{e.preventDefault();setMode(mode=='login'?'signup':'login')}}>{mode=='login'?'No account? Create account':'Already have account? Login'}</a></p></form>}
-<a style={wa} href={WA} target="_blank">💬 Chat on WhatsApp</a></div>
+import { useState, useEffect } from "react";
+const T={
+en:{dashboard:"Dashboard",stock:"Stock",sales:"Sales",deni:"Debt",expenses:"Expenses",customers:"Customers",workers:"Workers",todaySales:"Today Sales",totalSales:"Total Sales",profit:"Profit",low:"LOW STOCK",left:"left",addStock:"+ Add Stock",edit:"Edit",del:"Delete",save:"Save",cancel:"Cancel",product:"Product Name",qty:"Qty",price:"Price",cost:"Cost",sell:"Sell",recent:"Recent Sales",owed:"Total Debt",search:"Search..."},
+sw:{dashboard:"Nyumbani",stock:"Stoki",sales:"Mauzo",deni:"Deni",expenses:"Gharama",customers:"Wateja",workers:"Wafanyakazi",todaySales:"Mauzo ya Leo",totalSales:"Mauzo Yote",profit:"Faida",low:"STOKI INAKWISHA",left:"imebaki",addStock:"+ Ongeza",edit:"Badilisha",del:"Futa",save:"Hifadhi",cancel:"Ghairi",product:"Bidhaa",qty:"Idadi",price:"Bei",cost:"Bei kununua",sell:"Uza",recent:"Mauzo Karibuni",owed:"Deni Lote",search:"Tafuta..."}
+};
+export default function App(){
+const isWorker=sessionStorage.getItem("bm_role")==="worker";
+const workerInfo=JSON.parse(sessionStorage.getItem("bm_worker")||"null");
+const businessName=localStorage.getItem("bm_business_name")||workerInfo?.shop_name||"Biashara Manager";
+const [lang,setLang]=useState(localStorage.getItem("bm_lang")||"en");const t=T[lang];
+const [selectedDate,setSelectedDate]=useState(new Date().toISOString().slice(0,10));
+const [workers,setWorkers]=useState(()=>JSON.parse(localStorage.getItem("bm_workers")||"[]"));
+const [page,setPage]=useState("dashboard");
+const [stock,setStock]=useState(()=>JSON.parse(localStorage.getItem("bm_stock")||"[]"));
+const [sales,setSales]=useState(()=>JSON.parse(localStorage.getItem("bm_sales")||"[]"));
+const [expenses,setExpenses]=useState(()=>JSON.parse(localStorage.getItem("bm_expenses")||"[]"));
+const [customers,setCustomers]=useState(()=>JSON.parse(localStorage.getItem("bm_customers")||"[]"));
+const [debts,setDebts]=useState(()=>JSON.parse(localStorage.getItem("bm_debts")||"[]"));
+const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,setPrice]=useState("");const [cost,setCost]=useState("");const [editIndex,setEditIndex]=useState(-1);const [search,setSearch]=useState("");
+const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
+const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
+useEffect(()=>{localStorage.setItem("bm_lang",lang)},[lang]);
+useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers))},[workers]);
+useEffect(()=>{localStorage.setItem("bm_stock",JSON.stringify(stock))},[stock]);
+useEffect(()=>{localStorage.setItem("bm_sales",JSON.stringify(sales))},[sales]);
+useEffect(()=>{localStorage.setItem("bm_expenses",JSON.stringify(expenses))},[expenses]);
+useEffect(()=>{localStorage.setItem("bm_customers",JSON.stringify(customers))},[customers]);
+useEffect(()=>{localStorage.setItem("bm_debts",JSON.stringify(debts))},[debts]);
+const totalSales=sales.reduce((s,x)=>s+x.total,0);const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);
+const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
+const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
+const totalDeni=debts.filter(d=>!d.paid).reduce((s,x)=>s+(x.amount||0),0);
+const LangBtn=()=>(<div style={{display:"flex",gap:6}}><button onClick={()=>setLang("en")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="en"?"#16a34a":"#e5e7eb",color:lang==="en"?"#fff":"#111"}}>EN</button><button onClick={()=>setLang("sw")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="sw"?"#16a34a":"#e5e7eb",color:lang==="sw"?"#fff":"#111"}}>SW</button></div>);
+function saveStock(){if(isWorker)return alert("Worker cannot edit stock");if(!name||!qty||!price)return alert("Fill name qty price");const item={name,qty:parseInt(qty),price:parseFloat(price),cost:parseFloat(cost||price)};if(editIndex>=0){const s=[...stock];s[editIndex]=item;setStock(s);setEditIndex(-1)}else setStock([...stock,item]);setName("");setQty("");setPrice("");setCost("")}
+function startEdit(item,i){if(isWorker)return alert("Worker cannot edit stock");setEditIndex(i);setName(item.name);setQty(item.qty);setPrice(item.price);setCost(item.cost||"");window.scrollTo(0,0)}
+function sell(item,idx){if(item.qty<=0)return alert("Out of stock");const u=[...stock];u[idx]={...u[idx],qty:u[idx].qty-1};setStock(u);setSales([...sales,{name:item.name,total:item.price,method:payMethod,date:todayStr}])}
+function sellDeni(item,idx){if(item.qty<=0)return alert("Out of stock");if(!deniName)return alert("Type customer name");const u=[...stock];u[idx]={...u[idx],qty:u[idx].qty-1};setStock(u);setDebts([...debts,{customer:deniName,item:item.name,amount:item.price,date:todayStr,paid:false}]);alert("Deni added")}
+function addExpense(){if(isWorker)return;if(expName&&expAmt){setExpenses([...expenses,{name:expName,amount:parseFloat(expAmt),date:todayStr}]);setExpName("");setExpAmt("")}}
+function addCustomer(){if(custName){setCustomers([...customers,{name:custName,phone:custPhone}]);setCustName("");setCustPhone("")}}
+function addWorker(){if(isWorker)return;if(workerName&&workerPin){setWorkers([...workers,{name:workerName,pin:workerPin}]);setWorkerName("");setWorkerPin("")}}
+const inp={width:"100%",padding:12,marginBottom:8,borderRadius:8,border:"1px solid #ddd",boxSizing:"border-box"};
+const btn={width:"100%",padding:12,background:"#16a34a",color:"#fff",border:"none",borderRadius:8,fontWeight:"bold"};
+const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
+const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
+return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",minHeight:"100vh"}}>
+<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><h2>🏪 {businessName}</h2><LangBtn/></div>
+<input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
+<input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
+{lowStock.length>0&&<div style={{background:"#fee2e2",padding:12,borderRadius:8}}><b>⚠️ {t.low} {lowStock.length}</b>{lowStock.map((s,i)=><div key={i}>{s.name} - {s.qty} {t.left}</div>)}</div>}
+{totalDeni>0&&<div style={{background:"#fef3c7",padding:12,borderRadius:8,marginTop:8}}><b>{t.owed}: KSh {totalDeni}</b></div>}
+<div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"14px 0"}}>{nav.map(([p,l])=><button key={p} onClick={()=>setPage(p)} style={{padding:"8px 12px",borderRadius:20,border:"none",background:page===p?"#16a34a":"#fff",color:page===p?"#fff":"#000"}}>{l}</button>)}</div>
+{page==="dashboard"&&<div><div style={{background:"#16a34a",color:"#fff",padding:16,borderRadius:12}}>{t.todaySales}: <b>KSh {todayTotal}</b><br/><small>Cash {todayCash} | M-Pesa {todayMpesa}</small></div>{!isWorker&&<><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:10}}><div style={{background:"#fff",padding:12,borderRadius:10}}>{t.totalSales}<br/><b>KSh {totalSales}</b></div><div style={{background:"#fff",padding:12,borderRadius:10}}>{t.expenses}<br/><b>KSh {totalExp}</b></div></div><div style={{background:"#000",color:"#fff",padding:14,borderRadius:10,marginTop:10,textAlign:"center"}}>{t.profit}: KSh {profit}</div></>}<h3>{t.recent}</h3>{sales.slice(-5).reverse().map((s,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:8}}><span>{s.name}</span><b>KSh {s.total}</b></div>)}</div>}
+{page==="stock"&&<div><h3>📦 {t.stock}</h3>{!isWorker&&<div style={{background:"#fff",padding:12,borderRadius:10}}><input placeholder={t.product} value={name} onChange={e=>setName(e.target.value)} style={inp}/><input placeholder={t.qty} type="number" value={qty} onChange={e=>setQty(e.target.value)} style={inp}/><input placeholder={t.price} type="number" value={price} onChange={e=>setPrice(e.target.value)} style={inp}/><input placeholder={t.cost} type="number" value={cost} onChange={e=>setCost(e.target.value)} style={inp}/><button onClick={saveStock} style={btn}>{editIndex>=0?t.save:t.addStock}</button>{editIndex>=0&&<button onClick={()=>setEditIndex(-1)} style={{width:"100%",padding:10,marginTop:8}}>{t.cancel}</button>}</div>}{stock.filter(i=>i.name.toLowerCase().includes(search.toLowerCase())).map(item=>{const i=stock.indexOf(item);return(<div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{item.name}</b><br/>{item.qty} | KSh {item.price}{!isWorker&&<div style={{display:"flex",gap:8,marginTop:8}}><button onClick={()=>startEdit(item,i)} style={{flex:1,background:"#f59e0b",color:"#fff",border:"none",padding:10,borderRadius:8}}>{t.edit}</button><button onClick={()=>setStock(stock.filter((_,x)=>x!==i))} style={{flex:1,background:"#dc2626",color:"#fff",border:"none",padding:10,borderRadius:8}}>{t.del}</button></div>}</div>)})}</div>}
+{page==="sales"&&<div><h3>🛒 {t.sell}</h3><select value={payMethod} onChange={e=>setPayMethod(e.target.value)} style={inp}><option>Cash</option><option>M-Pesa</option></select><input placeholder="Deni Customer Name" value={deniName} onChange={e=>setDeniName(e.target.value)} style={inp}/>{stock.map((item,i)=><div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{item.name}</b> {item.qty} {t.left} KSh {item.price}<button onClick={()=>sell(item,i)} style={{float:"right",background:"#16a34a",color:"#fff",border:"none",padding:"8px 12px",borderRadius:6}}>{t.sell}</button><button onClick={()=>sellDeni(item,i)} style={{width:"100%",marginTop:8,background:"#f59e0b",color:"#fff",border:"none",padding:8,borderRadius:6}}>{t.sell} {t.deni}</button></div>)}</div>}
+{page==="deni"&&<div><h3>💳 {t.deni} KSh {totalDeni}</h3>{debts.map((d,i)=><div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{d.customer}</b> {d.item} KSh {d.amount} {d.paid?"✅":"⏳"}{!d.paid&&<button onClick={()=>{const nd=[...debts];nd[i]={...nd[i],paid:true};setDebts(nd);setSales([...sales,{name:d.item,total:d.amount,method:"Cash",date:todayStr}])}} style={{float:"right",background:"#16a34a",color:"#fff",border:"none",borderRadius:6,padding:"6px 10px"}}>Paid</button>}</div>)}</div>}
+{page==="expenses"&&!isWorker&&<div><h3>💸 {t.expenses}</h3><input placeholder="Name" value={expName} onChange={e=>setExpName(e.target.value)} style={inp}/><input placeholder="Amount" type="number" value={expAmt} onChange={e=>setExpAmt(e.target.value)} style={inp}/><button onClick={addExpense} style={{width:"100%",padding:12,background:"#dc2626",color:"#fff",border:"none",borderRadius:8}}>+ Add Expense</button>{expenses.map((x,i)=><div key={i} style={{padding:8}}>{x.name} KSh {x.amount}</div>)}</div>}
+{page==="customers"&&<div><h3>👥 {t.customers}</h3><input placeholder="Name" value={custName} onChange={e=>setCustName(e.target.value)} style={inp}/><input placeholder="Phone" value={custPhone} onChange={e=>setCustPhone(e.target.value)} style={inp}/><button onClick={addCustomer} style={btn}>+ Add Customer</button>{customers.map((c,i)=><div key={i} style={{padding:8}}>{c.name} {c.phone}</div>)}</div>}
+{page==="workers"&&!isWorker&&<div><h3>👷 {t.workers}</h3><input placeholder="Name" value={workerName} onChange={e=>setWorkerName(e.target.value)} style={inp}/><input placeholder="PIN" value={workerPin} onChange={e=>setWorkerPin(e.target.value)} style={inp}/><button onClick={addWorker} style={btn}>+ Add Worker</button>{workers.map((w,i)=><div key={i} style={{padding:8}}>{w.name} PIN {w.pin}</div>)}</div>}
+</div>);
 }
