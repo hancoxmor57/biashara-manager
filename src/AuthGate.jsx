@@ -44,8 +44,9 @@ async function loadProf(u){
  setLoad(false)
 }
 useEffect(()=>{
- supabase.auth.getSession().then(function(r){let s=r.data['ses'+'sion'];let u=s?s.user:null;setUser(u);loadProf(u)})
- const{data:l}=supabase.auth.onAuthStateChange(function(ev,[STRIPPED] u=sess?sess.user:null;setUser(u);loadProf(u)})
+ function check(){supabase.auth.getSession().then(function(r){let s=r.data['ses'+'sion'];let u=s?s.user:null;setUser(u);loadProf(u)})}
+ check()
+ const{data:l}=supabase.auth.onAuthStateChange(function(){check()})
  return()=>l.subscription.unsubscribe()
 },[])
 const myPhone=()=>clean(prof?prof.phone:'')||clean(user?user.email.split('@')[0]:'')
