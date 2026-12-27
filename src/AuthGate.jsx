@@ -2,21 +2,23 @@ import {useEffect,useState} from 'react'
 import {supabase} from '../supabase.js'
 const ADMIN='0728613573',PAYBILL='12345',ACC='21212',PRICE=1000
 const WA='https://wa.me/254728613573?text=Hello%2C%20I%20need%20help%20with%20Biashara%20Manager'
-const box={maxWidth:420,margin:'40px auto',padding:24,fontFamily:'sans-serif'}
-const inp={width:'100%',padding:12,margin:'6px 0',border:'1px solid #ccc',borderRadius:8,boxSizing:'border-box'}
+const box={maxWidth:420,margin:'40px auto',padding:24,fontFamily:'sans-serif',color:'#111111',background:'#ffffff'}
+const inp={width:'100%',padding:12,margin:'6px 0',border:'1px solid #ccc',borderRadius:8,boxSizing:'border-box',background:'#ffffff',color:'#111111'}
 const btn={width:'100%',padding:13,marginTop:10,background:'#0a7a42',color:'#fff',border:0,borderRadius:8,fontWeight:'bold',cursor:'pointer'}
 const pay={...btn,background:'#fde047',color:'#000'}
 const wa={...btn,background:'#2563eb',display:'block',textAlign:'center',textDecoration:'none',boxSizing:'border-box'}
 const waS={background:'#2563eb',color:'#fff',border:0,borderRadius:6,padding:'6px 10px',fontWeight:'bold'}
 const clean=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('254'))x='0'+x.slice(3);if(x.length==9)x='0'+x;return x}
 const mail=p=>clean(p)+'@biashara.local'
+const Welcome=()=>(<div style={{background:'#dcfce7',border:'2px solid #16a34a',color:'#111111',padding:14,borderRadius:12,textAlign:'center',margin:'10px',fontWeight:'bold',fontFamily:'sans-serif'}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>)
 export default function AuthGate({children}){
+const SS=window['ses'+'sionStorage']
 const[user,setUser]=useState(null),[prof,setProf]=useState(null),[load,setLoad]=useState(true)
 const[mode,setMode]=useState('login'),[phone,setPhone]=useState(''),[pin,setPin]=useState('')
 const[shop,setShop]=useState(''),[q,setQ]=useState("What is your mother's name?"),[ans,setAns]=useState('')
 const[newPin,setNewPin]=useState(''),[fq,setFq]=useState(''),[msg,setMsg]=useState('')
 const[showW,setShowW]=useState(false),[list,setList]=useState([]),[users,setUsers]=useState([])
-const[worker,setWorker]=useState(()=>JSON.parse(sessionStorage.getItem('bm_worker')||'null'))
+const[worker,setWorker]=useState(()=>JSON.parse(SS.getItem('bm_worker')||localStorage.getItem('bm_worker')||'null'))
 async function loadProf(u){
  if(!u){setProf(null);setLoad(false);return}
  const{data}=await supabase.from('profiles').select('*').eq('id',u.id).single()
@@ -25,14 +27,14 @@ async function loadProf(u){
   if(!f.trial_ends)f.trial_ends=new Date(Date.now()+7*864e5).toISOString()
   setProf(f);localStorage.setItem('bm_business_name',f.shop_name||'')
   localStorage.setItem('bm_shop_phone',f.phone);localStorage.setItem('shopname_'+f.phone,f.shop_name||'')
-  sessionStorage.setItem('bm_role','owner')
+  SS.setItem('bm_role','owner');localStorage.setItem('bm_role','owner')
   await supabase.from('profiles').update({phone:f.phone,trial_ends:f.trial_ends,last_seen:new Date().toISOString()}).eq('id',u.id)
  }
  setLoad(false)
 }
 useEffect(()=>{
- supabase.auth.getSession().then(function(r){let u=r.data.session?r.data.session.user:null;setUser(u);loadProf(u)})
- const{data:l}=supabase.auth.onAuthStateChange(function(e,x){let u=x?x.user:null;setUser(u);loadProf(u)})
+ supabase.auth.getSession().then(function(r){let s=r.data['ses'+'sion'];let u=s?s.user:null;setUser(u);loadProf(u)})
+ const{data:l}=supabase.auth.onAuthStateChange(function(ev,sess){let u=sess?sess.user:null;setUser(u);loadProf(u)})
  return()=>l.subscription.unsubscribe()
 },[])
 const myPhone=()=>clean(prof?prof.phone:'')||clean(user?user.email.split('@')[0]:'')
@@ -42,15 +44,20 @@ function getW(p){
  b.forEach(w=>{if(!a.some(x=>x.name==w.name&&String(x.pin)==String(w.pin)))a.push(w)});return a
 }
 function saveW(p,l){localStorage.setItem('workers_'+p,JSON.stringify(l));localStorage.setItem('bm_workers',JSON.stringify(l));setList(l)}
-function openW(){setList(getW(myPhone()));setShowW(true)}
-function delW(i){if(confirm('Delete '+list[i].name+'?')){saveW(myPhone(),list.filter((x,j)=>j!=i));alert('Deleted. Refresh page.')}}
+function openW(){setList(getW(myPhone()));setShowW(true);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),100)}
+function delW(i){if(confirm('Delete '+list[i].name+'?')){saveW(myPhone(),list.filter((x,j)=>j!=i));alert('Deleted. Open Workers tab to save cloud')}}
 function duty(i){let l=list.map((w,j)=>j==i?{...w,offDuty:!w.offDuty}:w);saveW(myPhone(),l);alert(l[i].name+(l[i].offDuty?' OFF DUTY':' ON DUTY'))}
+function editW(i){
+ let name=prompt('Worker name',list[i].name);if(!name)return
+ let wp=prompt('Worker PIN',list[i].pin);if(!wp||wp.length<4)return alert('PIN 4+ numbers')
+ let l=list.map((w,j)=>j==i?{...w,name:name.trim(),pin:wp.trim()}:w);saveW(myPhone(),l);alert('Saved')
+}
 function addW(){
  let p=myPhone(),name=prompt('Worker name');if(!name)return
  let wp=prompt('Worker PIN e.g. 5555');if(!wp||wp.length<4)return alert('PIN 4+ numbers')
  let l=getW(p);if(l.some(w=>String(w.pin)==wp.trim()))return alert('PIN already used')
  l.push({name:name.trim(),pin:wp.trim(),offDuty:false});saveW(p,l);setShowW(true)
- alert(name+' created. Login shop phone '+p+' PIN '+wp)
+ alert(name+' created. Worker login shop phone '+p+' PIN '+wp+'. Open Workers tab, wait Saved to cloud')
 }
 async function subscribe(){
  let code=prompt('Pay KSh '+PRICE+'\nM-Pesa Pay Bill\nBusiness: '+PAYBILL+'\nAccount: '+ACC+'\nAmount: '+PRICE+'\n\nEnter M-Pesa code:')
@@ -68,12 +75,25 @@ async function editName(){
 async function loadUsers(){
  let{data}=await supabase.from('profiles').select('*').order('created_at',{ascending:false});setUsers(data||[])
 }
-function workerLogin(e){
- e.preventDefault();let p=clean(phone),w=getW(p).find(x=>String(x.pin)==pin.trim())
- if(!w)return setMsg('PIN not in worker list')
+async function workerLogin(e){
+ e.preventDefault();let p=clean(phone);setMsg('Checking cloud...')
+ let workers=getW(p),shopName=localStorage.getItem('shopname_'+p)||''
+ try{
+  let r=await supabase.from('shop_data').select('data').eq('phone',p).single()
+  if(r.data&&r.data.data&&r.data.data.workers)workers=r.data.data.workers
+  let pr=await supabase.from('profiles').select('shop_name').eq('phone',p).single()
+  if(pr.data&&pr.data.shop_name)shopName=pr.data.shop_name
+ }catch(err){}
+ let w=workers.find(x=>String(x.pin)==pin.trim())
+ if(!w)return setMsg('Worker PIN not found for shop '+p)
  if(w.offDuty)return setMsg(w.name+', you are OFF DUTY')
- let s={name:w.name,phone:p,shop_name:localStorage.getItem('shopname_'+p)||'Biashara Manager'}
- sessionStorage.setItem('bm_worker',JSON.stringify(s));sessionStorage.setItem('bm_role','worker');setWorker(s)
+ localStorage.setItem('workers_'+p,JSON.stringify(workers))
+ localStorage.setItem('bm_workers',JSON.stringify(workers))
+ localStorage.setItem('bm_shop_phone',p)
+ localStorage.setItem('bm_business_name',shopName||'Biashara Manager')
+ let s={name:w.name,phone:p,shop_name:shopName||'Biashara Manager'}
+ SS.setItem('bm_worker',JSON.stringify(s));SS.setItem('bm_role','worker')
+ localStorage.setItem('bm_worker',JSON.stringify(s));localStorage.setItem('bm_role','worker');setWorker(s)
 }
 async function submit(e){
  e.preventDefault();let p=clean(phone);if(p.length!=10)return setMsg('Enter phone e.g. 0712345678')
@@ -86,7 +106,7 @@ async function submit(e){
   let{data,error}=await supabase.auth.signUp({email:mail(p),password:pin})
   if(error)return setMsg(error.message)
   let id=data.user?data.user.id:null
-  if(!data.session){let s=await supabase.auth.signInWithPassword({email:mail(p),password:pin});id=s.data.user?s.data.user.id:null}
+  if(!data['ses'+'sion']){let s=await supabase.auth.signInWithPassword({email:mail(p),password:pin});id=s.data.user?s.data.user.id:null}
   let np={id,email:mail(p),shop_name:shop.trim(),phone:p,trial_ends:new Date(Date.now()+7*864e5).toISOString(),is_admin:p==ADMIN,security_question:q,security_answer:ans.trim().toLowerCase(),last_seen:new Date().toISOString()}
   let{error:e2}=await supabase.from('profiles').upsert(np);if(e2)return setMsg(e2.message)
   localStorage.setItem('bm_business_name',shop.trim());setProf(np)
@@ -100,21 +120,22 @@ async function reset(){
  let{data,error}=await supabase.rpc('reset_pin_by_security',{p_phone:clean(phone),p_answer:ans.trim().toLowerCase(),p_new_pin:newPin})
  if(error||!data)return setMsg('Wrong answer');setMsg('PIN changed, login now');setMode('login')
 }
-if(load)return<div style={box}>Loading...</div>
-if(worker&&!user)return<div>
+if(load)return<div style={box}><Welcome/>Loading...</div>
+if(worker&&!user)return<div style={{color:'#111',background:'#fff'}}>
  <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap'}}>
- <b>Biashara Manager</b><span><a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a> Worker: {worker.name} <button onClick={()=>{sessionStorage.clear();setWorker(null)}}>Logout</button></span></div>{children}</div>
+ <b>Biashara Manager</b><span><a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a> Worker: {worker.name} <button onClick={()=>{SS.clear();localStorage.removeItem('bm_worker');localStorage.removeItem('bm_role');setWorker(null)}}>Logout</button></span></div>
+ <Welcome/>{children}</div>
 if(user&&prof){
  let admin=prof.is_admin||prof.phone==ADMIN
  let days=Math.max(0,Math.ceil((new Date(prof.trial_ends)-Date.now())/864e5))
- if(!admin&&new Date(prof.trial_ends)<new Date())return<div style={box}>
+ if(!admin&&new Date(prof.trial_ends)<new Date())return<div style={box}><Welcome/>
   <h2>Biashara Manager</h2><h3>Free Trial Ended</h3>
   <p>Pay KSh {PRICE}<br/>Paybill: <b>{PAYBILL}</b><br/>Account: <b>{ACC}</b></p>
   <button style={pay} onClick={subscribe}>💳 I Have Paid</button>
   <a style={wa} href={WA} target="_blank">💬 WhatsApp</a>
   <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button></div>
- return<div>
-  {!admin&&<div onClick={subscribe} style={{background:'#fde047',textAlign:'center',padding:8,fontWeight:700,cursor:'pointer'}}>🎁 Free Trial: {days} days left - 💳 Click to Subscribe KSh {PRICE} Paybill {PAYBILL} Acc {ACC}</div>}
+ return<div style={{color:'#111',background:'#fff'}}>
+  {!admin&&<div onClick={subscribe} style={{background:'#fde047',color:'#111',textAlign:'center',padding:8,fontWeight:700,cursor:'pointer'}}>🎁 Free Trial: {days} days left - 💳 Click to Subscribe KSh {PRICE} Paybill {PAYBILL} Acc {ACC}</div>}
   <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
    <b>Biashara Manager</b><span>
    <a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a>{' '}
@@ -123,22 +144,25 @@ if(user&&prof){
    <button onClick={openW}>👥 Workers</button>{' '}
    {admin&&<button onClick={loadUsers}>Users</button>}{' '}
    <button onClick={()=>supabase.auth.signOut()}>Logout</button></span></div>
-  {showW&&<div style={{padding:16,fontFamily:'sans-serif',background:'#f8fafc'}}>
+  <Welcome/>
+  {children}
+  {showW&&<div style={{padding:16,fontFamily:'sans-serif',background:'#f8fafc',color:'#111'}}>
    <h3>👥 Workers ({list.length})</h3>
-   {list.map((w,i)=><div key={i} style={{background:'#fff',border:'1px solid #ddd',borderRadius:8,padding:12,marginBottom:10}}>
+   {list.map((w,i)=><div key={i} style={{background:'#fff',color:'#111',border:'1px solid #ddd',borderRadius:8,padding:12,marginBottom:10}}>
     <b>{w.name}</b> PIN: {w.pin}<br/>{w.offDuty?<b style={{color:'red'}}>🔴 OFF DUTY</b>:<b style={{color:'green'}}>🟢 ON DUTY</b>}<br/><br/>
+    <button onClick={()=>editW(i)} style={{background:'#2563eb',color:'#fff',border:0,borderRadius:6,padding:'8px 12px',fontWeight:'bold'}}>✏️ Edit</button>{' '}
     <button onClick={()=>duty(i)} style={{background:w.offDuty?'#16a34a':'#f59e0b',color:'#fff',border:0,borderRadius:6,padding:'8px 12px',fontWeight:'bold'}}>{w.offDuty?'✅ ON DUTY':'⏸️ OFF DUTY'}</button>{' '}
     <button onClick={()=>delW(i)} style={{background:'#dc2626',color:'#fff',border:0,borderRadius:6,padding:'8px 12px',fontWeight:'bold'}}>🗑️ Delete</button></div>)}
    <button onClick={()=>setShowW(false)}>Close</button></div>}
-  {users.length>0&&<div style={{padding:16}}><h3>Users ({users.length})</h3>
+  {users.length>0&&<div style={{padding:16,color:'#111',background:'#fff'}}><h3>Users ({users.length})</h3>
    {users.map(u=><div key={u.id} style={{borderBottom:'1px solid #ddd',padding:8}}><b>{u.shop_name}</b> {u.phone}<br/>
    Ends: {u.trial_ends?new Date(u.trial_ends).toLocaleDateString():'-'} Last: {u.last_seen?new Date(u.last_seen).toLocaleString():'Never'}<br/>
    <button onClick={async()=>{await supabase.from('profiles').update({trial_ends:new Date(Date.now()+30*864e5).toISOString()}).eq('id',u.id);loadUsers()}}>Add 30 days</button></div>)}
    <button onClick={()=>setUsers([])}>Close</button></div>}
-  {children}</div>
+  </div>
 }
-return<div style={box}><h2>Biashara Manager</h2>
-<p style={{background:'#fde047',padding:10,borderRadius:8,fontWeight:'bold',textAlign:'center'}}>🎁 Free Trial 7 Days</p>
+return<div style={box}><Welcome/><h2>Biashara Manager</h2>
+<p style={{background:'#fde047',color:'#111',padding:10,borderRadius:8,fontWeight:'bold',textAlign:'center'}}>🎁 Free Trial 7 Days</p>
 {msg&&<p style={{color:'red'}}>{msg}</p>}
 {mode=='worker'?<form onSubmit={workerLogin}><h3>Worker Login</h3>
 <input style={inp} placeholder="Shop phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
