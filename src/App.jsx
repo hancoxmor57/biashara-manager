@@ -48,6 +48,7 @@ const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sale
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
 return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",minHeight:"100vh"}}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><h2>🏪 {businessName}</h2><LangBtn/></div>
+<div style={{background:"#dcfce7",border:"2px solid #16a34a",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>🎉🎉 Welcome to Biashara Digital Manager 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
 {lowStock.length>0&&<div style={{background:"#fee2e2",padding:12,borderRadius:8}}><b>⚠️ {t.low} {lowStock.length}</b>{lowStock.map((s,i)=><div key={i}>{s.name} - {s.qty} {t.left}</div>)}</div>}
