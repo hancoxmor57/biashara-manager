@@ -31,11 +31,11 @@ async function loadProf(u){
  setLoad(false)
 }
 useEffect(()=>{
- supabase.auth.getSession().then(({data})=>{setUser(data.session?.user||null);loadProf(data.session?.user||null)})
- const{data:l}=supabase.auth.onAuthStateChange((e,[STRIPPED]
+ supabase.auth.getSession().then(function(r){let u=r.data.session?r.data.session.user:null;setUser(u);loadProf(u)})
+ const{data:l}=supabase.auth.onAuthStateChange(function(e,x){let u=x?x.user:null;setUser(u);loadProf(u)})[STRIPPED]
  return()=>l.subscription.unsubscribe()
 },[])
-const myPhone=()=>clean(prof?.phone)||clean(user?.email?.split('@')[0])
+const myPhone=()=>clean(prof?prof.phone:'')||clean(user?user.email.split('@')[0]:'')
 function getW(p){
  let a=[],b=[];try{a=JSON.parse(localStorage.getItem('workers_'+p)||'[]')}catch{}
  try{b=JSON.parse(localStorage.getItem('bm_workers')||'[]')}catch{}
@@ -85,8 +85,8 @@ async function submit(e){
   if(!shop||!ans)return setMsg('Enter shop name and security answer')
   let{data,error}=await supabase.auth.signUp({email:mail(p),password:pin})
   if(error)return setMsg(error.message)
-  let id=data.user?.id
-  if(!data.session){let s=await supabase.auth.signInWithPassword({email:mail(p),password:pin});id=s.data.user?.id}
+  let id=data.user?data.user.id:null
+  if(!data.session){let s=await supabase.auth.signInWithPassword({email:mail(p),password:pin});id=s.data.user?s.data.user.id:null}
   let np={id,email:mail(p),shop_name:shop.trim(),phone:p,trial_ends:new Date(Date.now()+7*864e5).toISOString(),is_admin:p==ADMIN,security_question:q,security_answer:ans.trim().toLowerCase(),last_seen:new Date().toISOString()}
   let{error:e2}=await supabase.from('profiles').upsert(np);if(e2)return setMsg(e2.message)
   localStorage.setItem('bm_business_name',shop.trim());setProf(np)
