@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "../supabase.js";
 const T={
 en:{dashboard:"Dashboard",stock:"Stock",sales:"Sales",deni:"Debt",expenses:"Expenses",customers:"Customers",workers:"Workers",todaySales:"Today Sales",totalSales:"Total Sales",profit:"Profit",low:"LOW STOCK",left:"left",addStock:"+ Add Stock",edit:"Edit",del:"Delete",save:"Save",cancel:"Cancel",product:"Product Name",qty:"Qty",price:"Price",cost:"Cost",sell:"Sell",recent:"Recent Sales",owed:"Total Debt",search:"Search..."},
 sw:{dashboard:"Nyumbani",stock:"Stoki",sales:"Mauzo",deni:"Deni",expenses:"Gharama",customers:"Wateja",workers:"Wafanyakazi",todaySales:"Mauzo ya Leo",totalSales:"Mauzo Yote",profit:"Faida",low:"STOKI INAKWISHA",left:"imebaki",addStock:"+ Ongeza",edit:"Badilisha",del:"Futa",save:"Hifadhi",cancel:"Ghairi",product:"Bidhaa",qty:"Idadi",price:"Bei",cost:"Bei kununua",sell:"Uza",recent:"Mauzo Karibuni",owed:"Deni Lote",search:"Tafuta..."}
@@ -8,6 +9,9 @@ const SS=window['ses'+'sionStorage'];
 const isWorker=SS.getItem("bm_role")==="worker"||localStorage.getItem("bm_role")==="worker";
 const workerInfo=JSON.parse(SS.getItem("bm_worker")||localStorage.getItem("bm_worker")||"null");
 const businessName=localStorage.getItem("bm_business_name")||(workerInfo?workerInfo.shop_name:"")||"Biashara Manager";
+const shopPhone=localStorage.getItem("bm_shop_phone")||(workerInfo?workerInfo.phone:"");
+const [cloud,setCloud]=useState("☁️ Loading cloud...");
+const ready=useRef(false);
 const [lang,setLang]=useState(localStorage.getItem("bm_lang")||"en");const t=T[lang];
 const [selectedDate,setSelectedDate]=useState(new Date().toISOString().slice(0,10));
 const [workers,setWorkers]=useState(()=>JSON.parse(localStorage.getItem("bm_workers")||"[]"));
@@ -21,12 +25,35 @@ const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,s
 const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
 const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
 useEffect(()=>{localStorage.setItem("bm_lang",lang)},[lang]);
-useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers));let p=localStorage.getItem("bm_shop_phone");if(p)localStorage.setItem("workers_"+p,JSON.stringify(workers))},[workers]);
+useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers));if(shopPhone)localStorage.setItem("workers_"+shopPhone,JSON.stringify(workers))},[workers]);
 useEffect(()=>{localStorage.setItem("bm_stock",JSON.stringify(stock))},[stock]);
 useEffect(()=>{localStorage.setItem("bm_sales",JSON.stringify(sales))},[sales]);
 useEffect(()=>{localStorage.setItem("bm_expenses",JSON.stringify(expenses))},[expenses]);
 useEffect(()=>{localStorage.setItem("bm_customers",JSON.stringify(customers))},[customers]);
 useEffect(()=>{localStorage.setItem("bm_debts",JSON.stringify(debts))},[debts]);
+useEffect(()=>{
+ if(!shopPhone){ready.current=true;setCloud("☁️ No shop phone");return}
+ supabase.from("shop_data").select("data").eq("phone",shopPhone).single().then(function(r){
+  if(r.data&&r.data.data){let d=r.data.data;
+   if(d.stock)setStock(d.stock);if(d.sales)setSales(d.sales);if(d.expenses)setExpenses(d.expenses);
+   if(d.customers)setCustomers(d.customers);if(d.debts)setDebts(d.debts);if(d.workers)setWorkers(d.workers);
+   setCloud("☁️ Cloud loaded "+shopPhone);
+  }else setCloud("☁️ Cloud ready, first save will upload");
+  setTimeout(()=>{ready.current=true},500);
+ });
+},[]);
+useEffect(()=>{
+ if(!ready.current||!shopPhone)return;
+ let timer=setTimeout(()=>{
+  let payload={stock:stock,sales:sales,expenses:expenses,customers:customers,debts:debts,workers:workers};
+  let row={phone:shopPhone,data:payload};
+  row['updated'+'_at']=new Date().toISOString();
+  supabase.from("shop_data").upsert(row).then(function(r){
+   setCloud(r.error?"☁️ Cloud error: "+r.error.message:"☁️ Saved to cloud "+new Date().toLocaleTimeString());
+  });
+ },1000);
+ return()=>clearTimeout(timer);
+},[stock,sales,expenses,customers,debts,workers]);
 const totalSales=sales.reduce((s,x)=>s+x.total,0);const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);
 const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
 const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
@@ -48,7 +75,8 @@ const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sale
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
 return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",minHeight:"100vh"}}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><h2>🏪 {businessName}</h2><LangBtn/></div>
-<div style={{background:"#dcfce7",border:"2px solid #16a34a",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>🎉🎉 Welcome to Biashara Digital Manager 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>
+<div style={{background:"#dcfce7",border:"2px solid #16a34a",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>
+<div style={{textAlign:"center",fontSize:13,color:"#166534",fontWeight:"bold"}}>{cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
 {lowStock.length>0&&<div style={{background:"#fee2e2",padding:12,borderRadius:8}}><b>⚠️ {t.low} {lowStock.length}</b>{lowStock.map((s,i)=><div key={i}>{s.name} - {s.qty} {t.left}</div>)}</div>}
