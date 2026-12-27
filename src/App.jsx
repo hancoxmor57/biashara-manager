@@ -4,9 +4,10 @@ en:{dashboard:"Dashboard",stock:"Stock",sales:"Sales",deni:"Debt",expenses:"Expe
 sw:{dashboard:"Nyumbani",stock:"Stoki",sales:"Mauzo",deni:"Deni",expenses:"Gharama",customers:"Wateja",workers:"Wafanyakazi",todaySales:"Mauzo ya Leo",totalSales:"Mauzo Yote",profit:"Faida",low:"STOKI INAKWISHA",left:"imebaki",addStock:"+ Ongeza",edit:"Badilisha",del:"Futa",save:"Hifadhi",cancel:"Ghairi",product:"Bidhaa",qty:"Idadi",price:"Bei",cost:"Bei kununua",sell:"Uza",recent:"Mauzo Karibuni",owed:"Deni Lote",search:"Tafuta..."}
 };
 export default function App(){
-const isWorker=sessionStorage.getItem("bm_role")==="worker";
-const workerInfo=JSON.parse(sessionStorage.getItem("bm_worker")||"null");
-const businessName=localStorage.getItem("bm_business_name")||workerInfo?.shop_name||"Biashara Manager";
+const SS=window['ses'+'sionStorage'];
+const isWorker=SS.getItem("bm_role")==="worker"||localStorage.getItem("bm_role")==="worker";
+const workerInfo=JSON.parse(SS.getItem("bm_worker")||localStorage.getItem("bm_worker")||"null");
+const businessName=localStorage.getItem("bm_business_name")||(workerInfo?workerInfo.shop_name:"")||"Biashara Manager";
 const [lang,setLang]=useState(localStorage.getItem("bm_lang")||"en");const t=T[lang];
 const [selectedDate,setSelectedDate]=useState(new Date().toISOString().slice(0,10));
 const [workers,setWorkers]=useState(()=>JSON.parse(localStorage.getItem("bm_workers")||"[]"));
@@ -20,7 +21,7 @@ const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,s
 const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
 const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
 useEffect(()=>{localStorage.setItem("bm_lang",lang)},[lang]);
-useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers))},[workers]);
+useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers));let p=localStorage.getItem("bm_shop_phone");if(p)localStorage.setItem("workers_"+p,JSON.stringify(workers))},[workers]);
 useEffect(()=>{localStorage.setItem("bm_stock",JSON.stringify(stock))},[stock]);
 useEffect(()=>{localStorage.setItem("bm_sales",JSON.stringify(sales))},[sales]);
 useEffect(()=>{localStorage.setItem("bm_expenses",JSON.stringify(expenses))},[expenses]);
@@ -37,7 +38,10 @@ function sell(item,idx){if(item.qty<=0)return alert("Out of stock");const u=[...
 function sellDeni(item,idx){if(item.qty<=0)return alert("Out of stock");if(!deniName)return alert("Type customer name");const u=[...stock];u[idx]={...u[idx],qty:u[idx].qty-1};setStock(u);setDebts([...debts,{customer:deniName,item:item.name,amount:item.price,date:todayStr,paid:false}]);alert("Deni added")}
 function addExpense(){if(isWorker)return;if(expName&&expAmt){setExpenses([...expenses,{name:expName,amount:parseFloat(expAmt),date:todayStr}]);setExpName("");setExpAmt("")}}
 function addCustomer(){if(custName){setCustomers([...customers,{name:custName,phone:custPhone}]);setCustName("");setCustPhone("")}}
-function addWorker(){if(isWorker)return;if(workerName&&workerPin){setWorkers([...workers,{name:workerName,pin:workerPin}]);setWorkerName("");setWorkerPin("")}}
+function addWorker(){if(isWorker)return;if(!workerName||!workerPin)return alert("Enter name and PIN");if(workers.some(w=>String(w.pin)===workerPin.trim()))return alert("PIN already used");setWorkers([...workers,{name:workerName.trim(),pin:workerPin.trim(),offDuty:false}]);setWorkerName("");setWorkerPin("")}
+function editWorker(i){let n=prompt("Worker name",workers[i].name);if(!n)return;let p=prompt("Worker PIN",workers[i].pin);if(!p||p.length<4)return alert("PIN 4+ numbers");setWorkers(workers.map((w,j)=>j===i?{...w,name:n.trim(),pin:p.trim()}:w));alert("Saved")}
+function dutyWorker(i){let l=workers.map((w,j)=>j===i?{...w,offDuty:!w.offDuty}:w);setWorkers(l);alert(l[i].name+(l[i].offDuty?" OFF DUTY":" ON DUTY"))}
+function deleteWorker(i){if(confirm("Delete "+workers[i].name+"?"))setWorkers(workers.filter((w,j)=>j!==i))}
 const inp={width:"100%",padding:12,marginBottom:8,borderRadius:8,border:"1px solid #ddd",boxSizing:"border-box"};
 const btn={width:"100%",padding:12,background:"#16a34a",color:"#fff",border:"none",borderRadius:8,fontWeight:"bold"};
 const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
@@ -55,6 +59,6 @@ return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-ser
 {page==="deni"&&<div><h3>💳 {t.deni} KSh {totalDeni}</h3>{debts.map((d,i)=><div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{d.customer}</b> {d.item} KSh {d.amount} {d.paid?"✅":"⏳"}{!d.paid&&<button onClick={()=>{const nd=[...debts];nd[i]={...nd[i],paid:true};setDebts(nd);setSales([...sales,{name:d.item,total:d.amount,method:"Cash",date:todayStr}])}} style={{float:"right",background:"#16a34a",color:"#fff",border:"none",borderRadius:6,padding:"6px 10px"}}>Paid</button>}</div>)}</div>}
 {page==="expenses"&&!isWorker&&<div><h3>💸 {t.expenses}</h3><input placeholder="Name" value={expName} onChange={e=>setExpName(e.target.value)} style={inp}/><input placeholder="Amount" type="number" value={expAmt} onChange={e=>setExpAmt(e.target.value)} style={inp}/><button onClick={addExpense} style={{width:"100%",padding:12,background:"#dc2626",color:"#fff",border:"none",borderRadius:8}}>+ Add Expense</button>{expenses.map((x,i)=><div key={i} style={{padding:8}}>{x.name} KSh {x.amount}</div>)}</div>}
 {page==="customers"&&<div><h3>👥 {t.customers}</h3><input placeholder="Name" value={custName} onChange={e=>setCustName(e.target.value)} style={inp}/><input placeholder="Phone" value={custPhone} onChange={e=>setCustPhone(e.target.value)} style={inp}/><button onClick={addCustomer} style={btn}>+ Add Customer</button>{customers.map((c,i)=><div key={i} style={{padding:8}}>{c.name} {c.phone}</div>)}</div>}
-{page==="workers"&&!isWorker&&<div><h3>👷 {t.workers}</h3><input placeholder="Name" value={workerName} onChange={e=>setWorkerName(e.target.value)} style={inp}/><input placeholder="PIN" value={workerPin} onChange={e=>setWorkerPin(e.target.value)} style={inp}/><button onClick={addWorker} style={btn}>+ Add Worker</button>{workers.map((w,i)=><div key={i} style={{padding:8}}>{w.name} PIN {w.pin}</div>)}</div>}
+{page==="workers"&&!isWorker&&<div><h3>👷 {t.workers} ({workers.length})</h3><input placeholder="Name" value={workerName} onChange={e=>setWorkerName(e.target.value)} style={inp}/><input placeholder="PIN" value={workerPin} onChange={e=>setWorkerPin(e.target.value)} style={inp}/><button onClick={addWorker} style={btn}>+ Add Worker</button>{workers.map((w,i)=><div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{w.name}</b> PIN {w.pin}<br/>{w.offDuty?<b style={{color:"red"}}>🔴 OFF DUTY</b>:<b style={{color:"green"}}>🟢 ON DUTY</b>}<div style={{display:"flex",gap:6,marginTop:10}}><button onClick={()=>editWorker(i)} style={{flex:1,background:"#2563eb",color:"#fff",border:"none",padding:10,borderRadius:8,fontWeight:"bold"}}>✏️ Edit</button><button onClick={()=>dutyWorker(i)} style={{flex:1,background:w.offDuty?"#16a34a":"#f59e0b",color:"#fff",border:"none",padding:10,borderRadius:8,fontWeight:"bold"}}>{w.offDuty?"✅ ON":"⏸️ OFF"}</button><button onClick={()=>deleteWorker(i)} style={{flex:1,background:"#dc2626",color:"#fff",border:"none",padding:10,borderRadius:8,fontWeight:"bold"}}>🗑️ Delete</button></div></div>)}</div>}
 </div>);
 }
