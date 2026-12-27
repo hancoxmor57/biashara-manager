@@ -32,7 +32,7 @@ async function loadProf(u){
 }
 useEffect(()=>{
  supabase.auth.getSession().then(function(r){let u=r.data.session?r.data.session.user:null;setUser(u);loadProf(u)})
- const{data:l}=supabase.auth.onAuthStateChange(function(e,x){let u=x?x.user:null;setUser(u);loadProf(u)})[STRIPPED]
+ const{data:l}=supabase.auth.onAuthStateChange(function(e,x){let u=x?x.user:null;setUser(u);loadProf(u)})
  return()=>l.subscription.unsubscribe()
 },[])
 const myPhone=()=>clean(prof?prof.phone:'')||clean(user?user.email.split('@')[0]:'')
