@@ -11,6 +11,17 @@ const waS={background:'#2563eb',color:'#fff',border:0,borderRadius:6,padding:'6p
 const clean=p=>{let x=String(p||'').replace(/\D/g,'');if(x.startsWith('254'))x='0'+x.slice(3);if(x.length==9)x='0'+x;return x}
 const mail=p=>clean(p)+'@biashara.local'
 const Welcome=()=>(<div style={{background:'#dcfce7',border:'2px solid #16a34a',color:'#111111',padding:14,borderRadius:12,textAlign:'center',margin:'10px',fontWeight:'bold',fontFamily:'sans-serif'}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>)
+const Trust=()=>(<div style={{background:'#f0fdf4',border:'1px solid #bbf7d0',color:'#111111',padding:14,borderRadius:12,margin:'12px 0',fontSize:14,lineHeight:1.7}}>
+<b>Why shop owners trust us:</b><br/>
+🔒 Secure cloud backup, your sales are safe<br/>
+👑 Owner controls workers, ON / OFF duty<br/>
+☁️ Owner in Nairobi, worker in Kitale, see sales live<br/>
+🎁 Free 7 days, no card needed<br/>
+💬 WhatsApp support: 0728613573<br/>
+<div style={{display:'flex',gap:8,marginTop:8}}>
+<button style={{flex:1,padding:9,background:'#fff',color:'#166534',border:'1px solid #16a34a',borderRadius:8,fontWeight:'bold'}} onClick={()=>alert('PRIVACY POLICY\n\nBiashara Manager collects your phone number, shop name, stock, sales, expenses, customers and workers only to run your shop account.\n\nYour data is stored securely in cloud and is not sold to anyone.\n\nOnly you and workers you create can access your shop.\n\nFor help or data deletion, WhatsApp 0728613573.')}>🔒 Privacy Policy</button>
+<button style={{flex:1,padding:9,background:'#fff',color:'#166534',border:'1px solid #16a34a',borderRadius:8,fontWeight:'bold'}} onClick={()=>alert('TERMS\n\nFree trial is 7 days. After trial, subscription is KSh 1000 for 30 days.\n\nKeep your PIN secret. Owner is responsible for worker PINs.\n\nFor support, WhatsApp 0728613573.')}>📄 Terms</button>
+</div></div>)
 export default function AuthGate({children}){
 const SS=window['ses'+'sionStorage']
 const[user,setUser]=useState(null),[prof,setProf]=useState(null),[load,setLoad]=useState(true)
@@ -34,7 +45,7 @@ async function loadProf(u){
 }
 useEffect(()=>{
  supabase.auth.getSession().then(function(r){let s=r.data['ses'+'sion'];let u=s?s.user:null;setUser(u);loadProf(u)})
- const{data:l}=supabase.auth.onAuthStateChange(function(ev,sess){let u=sess?sess.user:null;setUser(u);loadProf(u)})
+ const{data:l}=supabase.auth.onAuthStateChange(function(ev,[STRIPPED] u=sess?sess.user:null;setUser(u);loadProf(u)})
  return()=>l.subscription.unsubscribe()
 },[])
 const myPhone=()=>clean(prof?prof.phone:'')||clean(user?user.email.split('@')[0]:'')
@@ -163,6 +174,7 @@ if(user&&prof){
 }
 return<div style={box}><Welcome/><h2>Biashara Manager</h2>
 <p style={{background:'#fde047',color:'#111',padding:10,borderRadius:8,fontWeight:'bold',textAlign:'center'}}>🎁 Free Trial 7 Days</p>
+<Trust/>
 {msg&&<p style={{color:'red'}}>{msg}</p>}
 {mode=='worker'?<form onSubmit={workerLogin}><h3>Worker Login</h3>
 <input style={inp} placeholder="Shop phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
