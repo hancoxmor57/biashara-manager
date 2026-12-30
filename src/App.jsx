@@ -34,12 +34,13 @@ useEffect(()=>{localStorage.setItem("bm_customers",JSON.stringify(customers))},[
 useEffect(()=>{localStorage.setItem("bm_debts",JSON.stringify(debts))},[debts]);
 useEffect(()=>{
  if(!shopPhone){ready.current=true;setCloud("☁️ No shop phone");return}
- supabase.from("shop_data").select("data").eq("phone",shopPhone).single().then(function(r){
-  if(r.data&&r.data.data){let d=r.data.data;
+ supabase.from("shop_data").select("data").eq("phone",shopPhone).maybeSingle().then(function(r){
+  if(r.error){setCloud("☁️ Cloud error: "+r.error.message)}
+  else if(r.data&&r.data.data){let d=r.data.data;
    if(d.stock)setStock(d.stock);if(d.sales)setSales(d.sales);if(d.expenses)setExpenses(d.expenses);
    if(d.customers)setCustomers(d.customers);if(d.debts)setDebts(d.debts);if(d.workers)setWorkers(d.workers);
-   setCloud("☁️ Cloud loaded "+shopPhone);
-  }else setCloud("☁️ Cloud ready, first save will upload");
+   setCloud("✅ Saved to cloud "+shopPhone);
+  }else setCloud("☁️ New shop, first save will upload");
   setTimeout(()=>{ready.current=true},500);
  });
 },[]);
@@ -51,7 +52,7 @@ useEffect(()=>{
   row['data']=payload;
   row['updated'+'_at']=new Date().toISOString();
   supabase.from("shop_data").upsert(row).then(function(r){
-   setCloud(r.error?"☁️ Cloud error: "+r.error.message:"☁️ Saved to cloud "+new Date().toLocaleTimeString());
+   setCloud(r.error?"⚠️ Offline / Cloud error: "+r.error.message:"✅ Saved to cloud "+new Date().toLocaleTimeString());
   });
  },1000);
  return()=>clearTimeout(timer);
@@ -62,8 +63,8 @@ const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,
 const totalDeni=debts.filter(d=>!d.paid).reduce((s,x)=>s+(x.amount||0),0);
 const LangBtn=()=>(<div style={{display:"flex",gap:6}}><button onClick={()=>setLang("en")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="en"?"#16a34a":"#e5e7eb",color:lang==="en"?"#fff":"#111"}}>EN</button><button onClick={()=>setLang("sw")} style={{padding:"7px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:lang==="sw"?"#16a34a":"#e5e7eb",color:lang==="sw"?"#fff":"#111"}}>SW</button></div>);
 function saveStock(){if(isWorker)return alert("Worker cannot edit stock");if(!name||!qty||!price)return alert("Fill name qty price");const item={name,qty:parseInt(qty),price:parseFloat(price),cost:parseFloat(cost||price)};if(editIndex>=0){const s=[...stock];s[editIndex]=item;setStock(s);setEditIndex(-1)}else setStock([...stock,item]);setName("");setQty("");setPrice("");setCost("")}
-function uploadExcel(e){if(isWorker)return alert("Worker cannot edit stock");const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=(evt)=>{try{const wb=XLSX.read(evt.target.res<{type:"binary"});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws);const items=rows.filter(r=>r.name||r.Name).map(r=>({name:String(r.name||r.Name),qty:parseInt(r.qty||r.Qty)||0,price:parseFloat(r.price||r.Price)||0,cost:parseFloat(r.cost||r.Cost)||parseFloat(r.price||r.Price)||0}));if(!items.length)return alert("No items found. Excel columns must be: name, qty, price, cost");setStock(prev=>[...prev,...items]);alert(items.length+" items uploaded to stock!")}catch(err){alert("Excel error: "+err.message)}};reader.readAsBinaryString(file);e.target.value=""}
-function startEdit(item,i){if(isWorker)return alert("Worker cannot edit stock");setEditIndex(i);setName(item.name);setQty(item.qty);setPrice(item.price);setCost(item.cost||"");window.scro<(0,0)}
+function uploadExcel(e){if(isWorker)return alert("Worker cannot edit stock");const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=(evt)=>{try{const wb=XLSX.read(evt.target.result,{type:"binary"});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws);const items=rows.filter(r=>r.name||r.Name).map(r=>({name:String(r.name||r.Name),qty:parseInt(r.qty||r.Qty)||0,price:parseFloat(r.price||r.Price)||0,cost:parseFloat(r.cost||r.Cost)||parseFloat(r.price||r.Price)||0}));if(!items.length)return alert("No items found. Excel columns must be: name, qty, price, cost");setStock(prev=>[...prev,...items]);alert(items.length+" items uploaded to stock!")}catch(err){alert("Excel error: "+err.message)}};reader.readAsBinaryString(file);e.target.value=""}
+function startEdit(item,i){if(isWorker)return alert("Worker cannot edit stock");setEditIndex(i);setName(item.name);setQty(item.qty);setPrice(item.price);setCost(item.cost||"");window.scrollTo(0,0)}
 function sell(item,idx){if(item.qty<=0)return alert("Out of stock");const u=[...stock];u[idx]={...u[idx],qty:u[idx].qty-1};setStock(u);setSales([...sales,{name:item.name,total:item.price,method:payMethod,date:todayStr}])}
 function sellDeni(item,idx){if(item.qty<=0)return alert("Out of stock");if(!deniName)return alert("Type customer name");const u=[...stock];u[idx]={...u[idx],qty:u[idx].qty-1};setStock(u);setDebts([...debts,{customer:deniName,item:item.name,amount:item.price,date:todayStr,paid:false}]);alert("Deni added")}
 function addExpense(){if(isWorker)return;if(expName&&expAmt){setExpenses([...expenses,{name:expName,amount:parseFloat(expAmt),date:todayStr}]);setExpName("");setExpAmt("")}}
@@ -78,7 +79,7 @@ const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sale
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
 return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111111",minHeight:"100vh"}}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><h2 style={{color:"#111111",margin:0}}>🏪 {businessName}</h2><LangBtn/></div>
-<div style={{background:"#dcfce7",border:"2px solid #16a34a",color:"#111111",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉<br/>Built for owner trust, manage your business with confidence</div>
+<div style={{background:"#dcfce7",border:"2px solid #16a34a",color:"#111111",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>💎 SUBSCRIPTION PLANS<br/><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20GOLD%20plan%20KSh%20700%20unlimited%20shops" target="_blank" style={{display:"inline-block",background:"#f59e0b",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>🥇 GOLD KSh 700<br/><small>Unlimited shops</small></a><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20PREMIUM%20plan%20KSh%20500%20one%20shop" target="_blank" style={{display:"inline-block",background:"#2563eb",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>⭐ PREMIUM KSh 500<br/><small>One shop</small></a></div>
 <div style={{textAlign:"center",fontSize:13,color:"#166534",fontWeight:"bold"}}>{cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
