@@ -175,7 +175,6 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <h2>🏪 Biashara Manager</h2>
 <div style={{background:"#dcfce7",border:"2px solid #16a34a",borderRadius:16,padding:20,margin:"14px 0"}}>
 <h3 style={{margin:0}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
-h
 <div style={{background:"#f0fdf4",border:"2px solid #16a34a",borderRadius:16,padding:18,margin:"14px 0",textAlign:"left"}}>
 <div style={{background:"#facc15",padding:12,borderRadius:10,textAlign:"center",fontWeight:"bold",fontSize:18}}>🎁 Free Trial 7 Days</div>
 <h3 style={{textAlign:"center"}}>Why shop owners trust us:</h3>
@@ -187,7 +186,10 @@ h
 <p>💰 Track every shilling, protect and grow your profit 👨‍👩‍👦</p>
 <a href="https://wa.me/254728613573?text=Hello%20SmartShop%20POS%2C%20I%20need%20help" target="_blank" style={{display:"block",background:"#25D366",color:"white",padding:14,borderRadius:12,textAlign:"center",fontWeight:"bold",textDecoration:"none",fontSize:18}}>💬 Chat on WhatsApp</a>
 </div>
-
+<div style={{display:"flex",gap:8,marginBottom:12}}>
+<button onClick={()=>setLoginMode("owner")} style={{flex:1,padding:13,border:"none",borderRadius:10,fontWeight:"bold",background:loginMode==="owner"?"#16a34a":"#e5e7eb",color:loginMode==="owner"?"#fff":"#111"}}>👑 Owner</button>
+<button onClick={()=>setLoginMode("worker")} style={{flex:1,padding:13,border:"none",borderRadius:10,fontWeight:"bold",background:loginMode==="worker"?"#16a34a":"#e5e7eb",color:loginMode==="worker"?"#fff":"#111"}}>👷 Worker</button>
+</div>
 {loginMode==="owner"&&<input placeholder="Business / Shop Name" value={loginName} onChange={e=>setLoginName(e.target.value)} style={inp}/>}
 <input placeholder={loginMode==="worker"?"Shop Phone Number":"Your Phone Number e.g. 0728..."} value={loginPhone} onChange={e=>setLoginPhone(e.target.value)} style={inp}/>
 <input placeholder="PIN" type="password" inputMode="numeric" value={loginPin} onChange={e=>setLoginPin(e.target.value)} style={inp}/>
@@ -209,8 +211,10 @@ h
 <button onClick={doReset} style={{width:"100%",padding:13,background:"#dc2626",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold"}}>✅ Reset PIN</button>
 <button onClick={()=>setShowReset(false)} style={{width:"100%",padding:11,marginTop:8,background:"#e5e7eb",color:"#111",border:"none",borderRadius:10,fontWeight:"bold"}}>Cancel</button>
 </div>}
-<p><small>First time? Owner creates the first account, then workers sign in with their PIN.</small></p></div>);
-}const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
+<p><small>First time? Owner creates the first account, then workers sign in with their PIN.</small></p>
+</div>
+<WhatsBtn/></div>);
+const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
 if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3><PayBox/><div>☁️ {cloud}</div></div><WhatsBtn/></div>);
 return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh"}}>
