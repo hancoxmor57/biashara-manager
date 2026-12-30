@@ -176,6 +176,28 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <div style={{background:"#dcfce7",border:"2px solid #16a34a",borderRadius:16,padding:20,margin:"14px 0"}}>
 <h3 style={{margin:0}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
 <p style={{fontWeight:"bold",fontSize:18}}>Built for owner trust, manage your business with confidence</p></div>
+<div style={{background:"#f0fdf4",border:"2px solid #16a34a",borderRadius:16,padding:18,margin:"14px 0",textAlign:"left"}}>
+<div style={{background:"#facc15",padding:12,borderRadius:10,textAlign:"center",fontWeight:"bold",fontSize:18}}>🎁 Free Trial 7 Days</div>
+<h3 style={{textAlign:"center"}}>Why shop owners trust us:</h3>
+<p>🔐 Secure cloud backup, your sales are safe</p>
+<p>👑 Owner controls workers, ON / OFF duty</p>
+<p>🔒 Secure transactions and owner privacy</p>
+<p>☁️ Owner sees sales, stock and profit live</p>
+<p>🎁 Free 7 days, no card needed</p>
+<p>💰 Track every shilling, protect and grow your profit 👨‍👩‍👦</p>
+<p style={{textAlign:"center",fontWeight:"bold"}}>💬 WhatsApp support: 0728613573</p>
+</div>
+<div style={{background:"#f0fdf4",border:"2px solid #16a34a",borderRadius:16,padding:18,margin:"14px 0",textAlign:"left"}}>
+<div style={{background:"#facc15",padding:12,borderRadius:10,textAlign:"center",fontWeight:"bold",fontSize:18}}>🎁 Free Trial 7 Days</div>
+<h3 style={{textAlign:"center"}}>Why shop owners trust us:</h3>
+<p>🔐 Secure cloud backup, your sales are safe</p>
+<p>👑 Owner controls workers, ON / OFF duty</p>
+<p>🔒 Secure transactions and owner privacy</p>
+<p>☁️ Owner sees sales, stock and profit live</p>
+<p>🎁 Free 7 days, no card needed</p>
+<p>💰 Track every shilling, protect and grow your profit 👨‍👩‍👦</p>
+<p style={{textAlign:"center",fontWeight:"bold"}}>💬 WhatsApp support: 0728613573</p>
+</div>
 <div style={{display:"flex",gap:8,margin:"16px 0"}}><button onClick={()=>setLoginMode("owner")} style={{flex:1,padding:13,borderRadius:8,border:"none",fontWeight:"bold",background:loginMode==="owner"?"#16a34a":"#e5e7eb",color:loginMode==="owner"?"#fff":"#111"}}>👑 Owner Login</button><button onClick={()=>setLoginMode("worker")} style={{flex:1,padding:13,borderRadius:8,border:"none",fontWeight:"bold",background:loginMode==="worker"?"#16a34a":"#e5e7eb",color:loginMode==="worker"?"#fff":"#111"}}>👷 Worker Login</button></div>
 {loginMode==="owner"&&<input placeholder="Business / Shop Name" value={loginName} onChange={e=>setLoginName(e.target.value)} style={inp}/>}
 <input placeholder={loginMode==="worker"?"Shop Phone Number":"Your Phone Number e.g. 0728..."} value={loginPhone} onChange={e=>setLoginPhone(e.target.value)} style={inp}/>
