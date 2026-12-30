@@ -209,8 +209,8 @@ h
 <button onClick={doReset} style={{width:"100%",padding:13,background:"#dc2626",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold"}}>✅ Reset PIN</button>
 <button onClick={()=>setShowReset(false)} style={{width:"100%",padding:11,marginTop:8,background:"#e5e7eb",color:"#111",border:"none",borderRadius:10,fontWeight:"bold"}}>Cancel</button>
 </div>}
-<p><small>First time owner: phone + PIN + security answer. Existing owner: fill security answer once to save it.</small></p><WhatsBtn/></div>);
-const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
+<p><small>First time? Owner creates the first account, then workers sign in with their PIN.</small></p></div>);
+}const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
 if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3><PayBox/><div>☁️ {cloud}</div></div><WhatsBtn/></div>);
 return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh"}}>
