@@ -72,14 +72,30 @@ function addW(){
  alert(name+' created. Worker login shop phone '+p+' PIN '+wp+'. Open Workers tab, wait Saved to cloud')
 }
 async function subscribe(){
- let code=prompt('Pay KSh '+PRICE+'\nM-Pesa Pay Bill\nBusiness: '+PAYBILL+'\nAccount: '+ACC+'\nAmount: '+PRICE+'\n\nEnter M-Pesa code:')
- if(!code)return;code=code.trim().toUpperCase()
- if(!/^[A-Z0-9]{10}$/.test(code))return alert('Wrong M-Pesa code')
- let start=new Date(prof.trial_ends)>new Date()?new Date(prof.trial_ends).getTime():Date.now()
- let{error}=await supabase.from('profiles').update({trial_ends:new Date(start+30*864e5).toISOString(),approved:true}).eq('id',prof.id)
- if(error)return alert(error.message);alert('Activated 30 days');location.reload()
-}
-async function editName(){
+  let choice=prompt('Choose plan:\n1 = Starter KSh 450 / 30 days\n2 = Pro KSh 950 / 90 days','1')
+  if(!choice)return
+  let plan=choice.trim()==='2'?'pro':'starter'
+  let phone=prompt('M-Pesa phone e.g. 0712345678',myPhone())
+  if(!phone)return
+  phone=phone.trim().replace(/\s/g,'')
+  if(phone.startsWith('+'))phone=phone.slice(1)
+  if(phone.startsWith('0'))phone='254'+phone.slice(1)
+  if(!/^254[17]\d{8}$/.test(phone))return alert('Wrong phone number')
+  let before=prof.trial_ends
+  let{error}=await supabase.functions.invoke('mpesa-stk-push',{body:{phone:phone,plan:plan,userId:prof.id,amount:plan==='pro'?950:450}})
+  if(error)return alert(error.message)
+  alert('Check your phone, enter M-Pesa PIN. Then wait...')
+  for(let i=0;i<24;i++){
+    await new Promise(r=>setTimeout(r,5000))
+    let{data:p}=await supabase.from('profiles').select('trial_ends').eq('id',prof.id).single()
+    if(p&&p.trial_ends!==before&&new Date(p.trial_ends)>new Date()){
+      alert('Payment received. Activated.')
+      location.reload()
+      return
+    }
+  }
+  alert('Not confirmed yet. If you paid, wait 1 minute and reopen app.')
+}async function editName(){
  let n=prompt('Business name',prof.shop_name||'');if(!n)return
  await supabase.from('profiles').update({shop_name:n.trim()}).eq('id',prof.id)
  localStorage.setItem('bm_business_name',n.trim());location.reload()
@@ -142,13 +158,12 @@ if(user&&prof){
  let days=Math.max(0,Math.ceil((new Date(prof.trial_ends)-Date.now())/864e5))
  if(!admin&&new Date(prof.trial_ends)<new Date())return<div style={box}><Welcome/>
   <h2>Biashara Manager</h2><h3>Free Trial Ended</h3>
-  <p>Pay KSh {PRICE}<br/>Paybill: <b>{PAYBILL}</b><br/>Account: <b>{ACC}</b></p>
-  <button style={pay} onClick={subscribe}>💳 I Have Paid</button>
-  <a style={wa} href={WA} target="_blank">💬 WhatsApp</a>
+  <p>Starter: <b>KSh 450</b> / 30 days<br/>Pro: <b>KSh 950</b> / 90 days<br/>Pay by M-Pesa STK push</p>
+<button style={pay} onClick={subscribe}>Pay with M-Pesa</button>  <a style={wa} href={WA} target="_blank">💬 WhatsApp</a>
   <button style={btn} onClick={()=>supabase.auth.signOut()}>Logout</button></div>
  return<div style={{color:'#111',background:'#fff'}}>
   {!admin&&<div onClick={subscribe} style={{background:'#fde047',color:'#111',textAlign:'center',padding:8,fontWeight:700,cursor:'pointer'}}>🎁 Free Trial: {days} days left - 💳 Click to Subscribe KSh {PRICE} Paybill {PAYBILL} Acc {ACC}</div>}
-  <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+  <div style={{background:'#0f766e',color:'#fff',padding:12,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>return <><div onClick={subscribe} style={{background:'#FEF3C7',color:'#92400E',padding:'8px 12px',fontSize:13,textAlign:'center',cursor:'pointer',fontWeight:700}}>{trial?'Free trial: '+daysLeft(prof.trial_ends)+' days left. ':'Subscription: '+daysLeft(prof.trial_ends)+' days left. '}📱 Click to Subscribe: Starter KSh 450 / Pro KSh 950</div>
    <b>Biashara Manager</b><span>
    <a href={WA} target="_blank"><button style={waS}>💬 WhatsApp</button></a>{' '}
    <button onClick={editName}>✏️ Name</button>{' '}
@@ -183,7 +198,7 @@ return<div style={box}><Welcome/><h2>Biashara Manager</h2>
 <button style={btn}>Login as Worker</button>
 <p><a href="#" onClick={e=>{e.preventDefault();setMode('login')}}>Owner Login</a></p></form>
 :mode=='forgot'?<div><h3>Forgot PIN?</h3>
-<input style={inp} placeholder="Phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
+<input style={inap} placeholder="Phone" value={phone} onChange={e=>setPhone(e.target.value)}/>
 {!fq&&<button style={btn} onClick={findQ}>Find Question</button>}
 {fq&&<><p><b>{fq}</b></p>
 <input style={inp} placeholder="Answer" value={ans} onChange={e=>setAns(e.target.value)}/>
