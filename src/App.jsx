@@ -127,8 +127,7 @@ async function unlock(){
  setSub({...sub,plan:plan,paidUntil:base+30*24*60*60*1000,usedCodes:[...(sub.usedCodes||[]),code]});
  setSms("");alert("✅ "+plan+" unlocked for 30 days!");
 }
-const PayBox=()=>(<div style={{background:"#dcfce7",border:"2px solid #16a34a",color:"#111",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>💎 {paidActive?sub.plan+" active: "+daysLeft+" days left":"🎁 FREE Trial: "+daysLeft+" days left"}<br/>SUBSCRIPTION PLANS<br/><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20UNLIMITED%20SHOPS%20KSh%20950%20for%2030%20days" target="_blank" style={{display:"inline-block",background:"#f59e0b",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px"}}>🥇 KSh 950<br/><small>UNLIMITED SHOPS FOR 30 DAYS</small></a><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%201%20SHOP%20KSh%20450%20for%2030%20days" target="_blank" style={{display:"inline-block",background:"#2563eb",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px"}}>⭐ KSh 450<br/><small>1 SHOP FOR 30 DAYS</small></a>{!isWorker&&<><textarea placeholder="✅ I HAVE PAID: Paste full M-Pesa message here" value={sms} onChange={e=>setSms(e.target.value)} style={{width:"100%",minHeight:70,padding:12,borderRadius:8,border:"1px solid #999",boxSizing:"border-box",color:"#111",background:"#fff"}}/><button onClick={unlock} style={{width:"100%",padding:13,marginTop:8,background:"#16a34a",color:"#fff",border:"none",borderRadius:8,fontWeight:"bold"}}>🔓 UNLOCK AUTOMATIC</button></>}</div>);
-const totalSales=sales.reduce((s,x)=>s+x.total,0);const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);
+async function payPlan(amount){const phone=prompt("Enter M-Pesa phone to pay KSh "+amount,shopPhone||"07");if(!phone)return;try{const r=await fetch("/api/stk-push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:phone,amount:amount,account:"Biashara "+amount})});const d=await r.json().catch(()=>({}));if(!r.ok)return alert("STK Push failed: "+(d.error||d.message||"Daraja not set up in Vercel"));alert("STK Push sent to "+phone+". Enter M-Pesa PIN, then paste M-Pesa message below to unlock.")}catch(e){alert("STK Push failed: "+e.message)}}const totalSales=sales.reduce((s,x)=>s+x.total,0);const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);const payBox=(<div><button onClick={()=>payPlan(450)}>Pay 450 - 1 Shop</button><button onClick={()=>payPlan(950)}>Pay 950 - Unlimited</button><textarea value={sms} onChange={e=>setSms(e.target.value)} placeholder="Paste M-Pesa SMS here" style={{width:"100%",height:80}}/><button onClick={unlock}>Unlock</button></div>);
 const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
 const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
 const totalDeni=debts.filter(d=>!d.paid).reduce((s,x)=>s+(x.amount||0),0);
@@ -216,7 +215,7 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <WhatsBtn/></div>);
 const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
-if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3><PayBox/><div>☁️ {cloud}</div></div><WhatsBtn/></div>);
+if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3>{payBox}<div>☁️ {cloud}</div></div><WhatsBtn/></div>);
 return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh"}}>
 <Header/>
 <div style={{padding:16}}>
@@ -225,7 +224,7 @@ return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sa
 <h3 style={{margin:0,fontSize:22}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
 <p style={{fontWeight:"bold",fontSize:19}}>Built for owner trust, manage your business with confidence</p>
 <p>👋 Welcome {isWorker?workerInfo?.name:"Owner"}!</p></div>
-<PayBox/>
+{payBox}
 <div style={{textAlign:"center",fontSize:15,color:"#166534",fontWeight:"bold"}}>☁️ {cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:14}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
