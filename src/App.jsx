@@ -22,10 +22,13 @@ const [sales,setSales]=useState(()=>JSON.parse(localStorage.getItem("bm_sales")|
 const [expenses,setExpenses]=useState(()=>JSON.parse(localStorage.getItem("bm_expenses")||"[]"));
 const [customers,setCustomers]=useState(()=>JSON.parse(localStorage.getItem("bm_customers")||"[]"));
 const [debts,setDebts]=useState(()=>JSON.parse(localStorage.getItem("bm_debts")||"[]"));
+const [sub,setSub]=useState(()=>JSON.parse(localStorage.getItem("bm_sub")||"null")||{trialStart:Date.now(),paidUntil:0,plan:"TRIAL",usedCodes:[]});
+const [sms,setSms]=useState("");
 const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,setPrice]=useState("");const [cost,setCost]=useState("");const [editIndex,setEditIndex]=useState(-1);const [search,setSearch]=useState("");
 const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
 const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
 useEffect(()=>{localStorage.setItem("bm_lang",lang)},[lang]);
+useEffect(()=>{localStorage.setItem("bm_sub",JSON.stringify(sub))},[sub]);
 useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers));if(shopPhone)localStorage.setItem("workers_"+shopPhone,JSON.stringify(workers))},[workers]);
 useEffect(()=>{localStorage.setItem("bm_stock",JSON.stringify(stock))},[stock]);
 useEffect(()=>{localStorage.setItem("bm_sales",JSON.stringify(sales))},[sales]);
@@ -39,15 +42,16 @@ useEffect(()=>{
   else if(r.data&&r.data.data){let d=r.data.data;
    if(d.stock)setStock(d.stock);if(d.sales)setSales(d.sales);if(d.expenses)setExpenses(d.expenses);
    if(d.customers)setCustomers(d.customers);if(d.debts)setDebts(d.debts);if(d.workers)setWorkers(d.workers);
+   if(d.sub)setSub(d.sub);
    setCloud("✅ Saved to cloud "+shopPhone);
-  }else setCloud("☁️ New shop, first save will upload");
+  }else setCloud("☁️ New shop, 5 days FREE trial started");
   setTimeout(()=>{ready.current=true},500);
  });
 },[]);
 useEffect(()=>{
  if(!ready.current||!shopPhone)return;
  let timer=setTimeout(()=>{
-  let payload={stock:stock,sales:sales,expenses:expenses,customers:customers,debts:debts,workers:workers};
+  let payload={stock:stock,sales:sales,expenses:expenses,customers:customers,debts:debts,workers:workers,sub:sub};
   let row={phone:shopPhone};
   row['data']=payload;
   row['updated'+'_at']=new Date().toISOString();
@@ -56,7 +60,28 @@ useEffect(()=>{
   });
  },1000);
  return()=>clearTimeout(timer);
-},[stock,sales,expenses,customers,debts,workers]);
+},[stock,sales,expenses,customers,debts,workers,sub]);
+const trialEnd=(sub.trialStart||Date.now())+5*24*60*60*1000;
+const paidActive=(sub.paidUntil||0)>Date.now();
+const trialActive=trialEnd>Date.now();
+const locked=!paidActive&&!trialActive;
+const daysLeft=paidActive?Math.ceil((sub.paidUntil-Date.now())/86400000):Math.max(0,Math.ceil((trialEnd-Date.now())/86400000));
+async function unlock(){
+ const text=sms.trim();
+ const codeMatch=text.match(/\b[A-Z0-9]{10}\b/);
+ const amtMatch=text.match(/Ksh\s*([\d,]+(?:\.\d+)?)/i);
+ if(!codeMatch||!amtMatch)return alert("Paste full M-Pesa message. Code or amount not found.");
+ const code=codeMatch[0];const amount=parseFloat(amtMatch[1].replace(/,/g,""));
+ if(amount<500)return alert("Amount KSh "+amount+" is less than PREMIUM KSh 500");
+ if((sub.usedCodes||[]).includes(code))return alert("This M-Pesa code already used");
+ const plan=amount>=1000?"GOLD":"PREMIUM";
+ let r=await supabase.from("payments").insert({code:code,phone:shopPhone,amount:amount,plan:plan});
+ if(r.error&&String(r.error.message).toLowerCase().includes("duplicate"))return alert("This M-Pesa code already used by another shop");
+ const base=Math.max(Date.now(),sub.paidUntil||0);
+ setSub({...sub,plan:plan,paidUntil:base+30*24*60*60*1000,usedCodes:[...(sub.usedCodes||[]),code]});
+ setSms("");alert("✅ "+plan+" unlocked for 30 days!");
+}
+const PayBox=()=>(<div style={{background:"#dcfce7",border:"2px solid #16a34a",color:"#111111",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>💎 {paidActive?sub.plan+" active: "+daysLeft+" days left":"🎁 FREE Trial: "+daysLeft+" days left"}<br/>SUBSCRIPTION PLANS / month<br/><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20GOLD%20plan%20KSh%201000%20unlimited%20shops" target="_blank" style={{display:"inline-block",background:"#f59e0b",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>🥇 GOLD KSh 1000/month<br/><small>Unlimited shops</small></a><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20PREMIUM%20plan%20KSh%20500%20one%20shop" target="_blank" style={{display:"inline-block",background:"#2563eb",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>⭐ PREMIUM KSh 500/month<br/><small>One shop</small></a>{!isWorker&&<><textarea placeholder="✅ I HAVE PAID: Paste full M-Pesa message here" value={sms} onChange={e=>setSms(e.target.value)} style={{width:"100%",minHeight:70,padding:12,borderRadius:8,border:"1px solid #999",boxSizing:"border-box",color:"#111",background:"#fff"}}/><button onClick={unlock} style={{width:"100%",padding:13,marginTop:8,background:"#16a34a",color:"#fff",border:"none",borderRadius:8,fontWeight:"bold"}}>🔓 UNLOCK AUTOMATIC</button></>}</div>);
 const totalSales=sales.reduce((s,x)=>s+x.total,0);const totalExp=expenses.reduce((s,x)=>s+x.amount,0);const profit=totalSales-totalExp;const lowStock=stock.filter(s=>s.qty<=5);
 const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
 const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
@@ -77,9 +102,10 @@ const inp={width:"100%",padding:12,marginBottom:8,borderRadius:8,border:"1px sol
 const btn={width:"100%",padding:12,background:"#16a34a",color:"#fff",border:"none",borderRadius:8,fontWeight:"bold"};
 const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
 const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
+if(locked)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><h2>🏪 {businessName}</h2><h3>🔒 Trial / Subscription Expired</h3><p>Pay, then paste M-Pesa message. It opens automatic.</p><PayBox/><div>{cloud}</div></div>);
 return(<div style={{maxWidth:500,margin:"0 auto",padding:16,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111111",minHeight:"100vh"}}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><h2 style={{color:"#111111",margin:0}}>🏪 {businessName}</h2><LangBtn/></div>
-<div style={{background:"#dcfce7",border:"2px solid #16a34a",color:"#111111",padding:14,borderRadius:12,textAlign:"center",margin:"10px 0",fontWeight:"bold"}}>💎 SUBSCRIPTION PLANS<br/><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20GOLD%20plan%20KSh%20700%20unlimited%20shops" target="_blank" style={{display:"inline-block",background:"#f59e0b",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>🥇 GOLD KSh 700<br/><small>Unlimited shops</small></a><a href="https://wa.me/254728613573?text=Hello%2C%20I%20want%20PREMIUM%20plan%20KSh%20500%20one%20shop" target="_blank" style={{display:"inline-block",background:"#2563eb",color:"#fff",padding:"12px 16px",borderRadius:10,textDecoration:"none",margin:"8px 4px",fontWeight:"bold"}}>⭐ PREMIUM KSh 500<br/><small>One shop</small></a></div>
+<PayBox/>
 <div style={{textAlign:"center",fontSize:13,color:"#166534",fontWeight:"bold"}}>{cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:12}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
