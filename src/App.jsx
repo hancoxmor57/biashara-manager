@@ -56,7 +56,7 @@ useEffect(()=>{
  let timer=setTimeout(()=>{
   let payload={stock,sales,expenses,customers,debts,workers,sub};
   let row={phone:shopPhone};row['data']=payload;row['updated'+'_at']=new Date().toISOString();
-  supabase.from("shop_data").upsert(row).then(function(r){
+  supabase.from("shop_data").upsert(row,{onConflict:"phone"}).then(function(r){
    setCloud(r.error?"Offline / Cloud error: "+r.error.message:"Saved to cloud "+new Date().toLocaleTimeString());
   });
  },1000);
