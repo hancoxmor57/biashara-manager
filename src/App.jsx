@@ -194,10 +194,10 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <button onClick={()=>setLoginMode("owner")} style={{flex:1,padding:13,border:"none",borderRadius:10,fontWeight:"bold",background:loginMode==="owner"?"#16a34a":"#e5e7eb",color:loginMode==="owner"?"#fff":"#111"}}>👑 Owner</button>
 <button onClick={()=>setLoginMode("worker")} style={{flex:1,padding:13,border:"none",borderRadius:10,fontWeight:"bold",background:loginMode==="worker"?"#16a34a":"#e5e7eb",color:loginMode==="worker"?"#fff":"#111"}}>👷 Worker</button>
 </div>
-{loginMode==="owner"&&<input placeholder="Business / Shop Name" value={loginName} onChange={e=>setLoginName(e.target.value)} style={inp}/>}
+{loginMode==="owner"&&authView==="create"&&<input placeholder="Business / Shop Name" value={loginName} onChange={e=>setLoginName(e.target.value)} style={inp}/>}
 <input placeholder={loginMode==="worker"?"Shop Phone Number":"Your Phone Number e.g. 0728..."} value={loginPhone} onChange={e=>setLoginPhone(e.target.value)} style={inp}/>
 <input placeholder="PIN" type="password" inputMode="numeric" value={loginPin} onChange={e=>setLoginPin(e.target.value)} style={inp}/>
-{loginMode==="owner"&&<><p style={{fontWeight:"bold",margin:"6px 0"}}>🔐 Security Question (set first time, for PIN reset)</p>
+{loginMode==="owner"&&authView==="create"&&<><p style={{fontWeight:"bold",margin:"6px 0"}}>🔐 Security Question (set first time, for PIN reset)</p>
 <select value={secQ} onChange={e=>setSecQ(e.target.value)} style={inp}>
 <option>What is your mother's name?</option>
 <option>What is your first school?</option>
