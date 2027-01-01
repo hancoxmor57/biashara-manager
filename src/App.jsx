@@ -5,6 +5,12 @@ const T={
 en:{dashboard:"Dashboard",stock:"Stock",sales:"Sales",deni:"Debt",expenses:"Expenses",customers:"Customers",workers:"Workers",todaySales:"Today Sales",totalSales:"Total Sales",profit:"Profit",low:"LOW STOCK",left:"left",addStock:"+ Add Stock",edit:"Edit",del:"Delete",save:"Save",cancel:"Cancel",product:"Product Name",qty:"Qty",price:"Price",cost:"Cost",sell:"Sell",recent:"Recent Sales",owed:"Total Debt",search:"Search..."},
 sw:{dashboard:"Nyumbani",stock:"Stoki",sales:"Mauzo",deni:"Deni",expenses:"Gharama",customers:"Wateja",workers:"Wafanyakazi",todaySales:"Mauzo ya Leo",totalSales:"Mauzo Yote",profit:"Faida",low:"STOKI INAKWISHA",left:"imebaki",addStock:"+ Ongeza",edit:"Badilisha",del:"Futa",save:"Hifadhi",cancel:"Ghairi",product:"Bidhaa",qty:"Idadi",price:"Bei",cost:"Bei kununua",sell:"Uza",recent:"Mauzo Karibuni",owed:"Deni Lote",search:"Tafuta..."}
 };
+const freshSub=()=>({trialStart:Date.now(),paidUntil:0,plan:"TRIAL",usedCodes:[]});
+const cleanSub=(s)=>{
+ if(!s||typeof s!=="object")return freshSub();
+ const valid=s.plan==="1 SHOP"||s.plan==="UNLIMITED SHOPS";
+ return{trialStart:s.trialStart||Date.now(),paidUntil:valid?(s.paidUntil||0):0,plan:valid?s.plan:"TRIAL",usedCodes:Array.isArray(s.usedCodes)?s.usedCodes:[]};
+};
 export default function App(){
 const SS=window['ses'+'sionStorage'];
 const isWorker=SS.getItem("bm_role")==="worker"||localStorage.getItem("bm_role")==="worker";
@@ -12,6 +18,8 @@ const workerInfo=JSON.parse(SS.getItem("bm_worker")||localStorage.getItem("bm_wo
 const businessName=localStorage.getItem("bm_business_name")||(workerInfo?workerInfo.shop_name:"")||"Biashara Manager";
 const shopPhone=localStorage.getItem("bm_shop_phone")||(workerInfo?workerInfo.phone:"");
 const [cloud,setCloud]=useState("Loading cloud...");
+const [loaded,setLoaded]=useState(!shopPhone);
+const [cloudError,setCloudError]=useState("");
 const ready=useRef(false);
 const [lang,setLang]=useState(localStorage.getItem("bm_lang")||"en");const t=T[lang];
 const [selectedDate,setSelectedDate]=useState(new Date().toISOString().slice(0,10));
@@ -22,7 +30,7 @@ const [sales,setSales]=useState(()=>JSON.parse(localStorage.getItem("bm_sales")|
 const [expenses,setExpenses]=useState(()=>JSON.parse(localStorage.getItem("bm_expenses")||"[]"));
 const [customers,setCustomers]=useState(()=>JSON.parse(localStorage.getItem("bm_customers")||"[]"));
 const [debts,setDebts]=useState(()=>JSON.parse(localStorage.getItem("bm_debts")||"[]"));
-const [sub,setSub]=useState(()=>JSON.parse(localStorage.getItem("bm_sub")||"null")||{trialStart:Date.now(),paidUntil:0,plan:"TRIAL",usedCodes:[]});
+const [sub,setSub]=useState(()=>cleanSub(JSON.parse(localStorage.getItem("bm_sub")||"null")));
 const [sms,setSms]=useState("");
 const [loginMode,setLoginMode]=useState("owner");const [loginPhone,setLoginPhone]=useState("");const [loginPin,setLoginPin]=useState("");const [loginName,setLoginName]=useState("");
 const [secQ,setSecQ]=useState("What is your mother's name?");const [secA,setSecA]=useState("");
@@ -31,7 +39,7 @@ const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,s
 const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
 const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
 useEffect(()=>{localStorage.setItem("bm_lang",lang)},[lang]);
-useEffect(()=>{localStorage.setItem("bm_sub",JSON.stringify(sub))},[sub]);
+useEffect(()=>{if(shopPhone)localStorage.setItem("bm_sub",JSON.stringify(sub))},[sub]);
 useEffect(()=>{localStorage.setItem("bm_workers",JSON.stringify(workers));if(shopPhone)localStorage.setItem("workers_"+shopPhone,JSON.stringify(workers))},[workers]);
 useEffect(()=>{localStorage.setItem("bm_stock",JSON.stringify(stock))},[stock]);
 useEffect(()=>{localStorage.setItem("bm_sales",JSON.stringify(sales))},[sales]);
@@ -41,13 +49,19 @@ useEffect(()=>{localStorage.setItem("bm_debts",JSON.stringify(debts))},[debts]);
 useEffect(()=>{
  if(!shopPhone){ready.current=true;return}
  supabase.from("shop_data").select("data").eq("phone",shopPhone).maybeSingle().then(function(r){
-  if(r.error){setCloud("Cloud error: "+r.error.message)}
-  else if(r.data&&r.data.data){let d=r.data.data;
-   if(d.stock)setStock(d.stock);if(d.sales)setSales(d.sales);if(d.expenses)setExpenses(d.expenses);
-   if(d.customers)setCustomers(d.customers);if(d.debts)setDebts(d.debts);if(d.workers)setWorkers(d.workers);
-   if(d.sub)setSub(d.sub);
+  if(r.error){setCloudError(r.error.message);setCloud("Cloud error: "+r.error.message);return}
+  ready.current=true;
+  if(r.data&&r.data.data){let d=r.data.data;
+   setStock(d.stock||[]);setSales(d.sales||[]);setExpenses(d.expenses||[]);
+   setCustomers(d.customers||[]);setDebts(d.debts||[]);setWorkers(d.workers||[]);
+   setSub(cleanSub(d.sub));
    setCloud("Saved to cloud "+shopPhone);
-}else{setStock([]);setSales([]);setExpenses([]);setCustomers([]);setDebts([]);setWorkers([]);setCloud("New shop started");}  setTimeout(()=>{ready.current=true},500);
+  }else{
+   setStock([]);setSales([]);setExpenses([]);setCustomers([]);setDebts([]);setWorkers([]);
+   setSub(freshSub());
+   setCloud("New shop started - 7 day free trial");
+  }
+  setLoaded(true);
  });
 },[]);
 useEffect(()=>{
@@ -61,7 +75,10 @@ useEffect(()=>{
  },1000);
  return()=>clearTimeout(timer);
 },[stock,sales,expenses,customers,debts,workers,sub]);
-function logout(){localStorage.removeItem("bm_role");localStorage.removeItem("bm_worker");localStorage.removeItem("bm_shop_phone");SS.removeItem("bm_role");SS.removeItem("bm_worker");location.reload()}
+function logout(){
+ ["bm_role","bm_worker","bm_shop_phone","bm_sub","bm_stock","bm_sales","bm_expenses","bm_customers","bm_debts","bm_workers","bm_business_name"].forEach(k=>localStorage.removeItem(k));
+ SS.removeItem("bm_role");SS.removeItem("bm_worker");location.reload();
+}
 function startReset(){
  const phone=loginPhone.trim().replace(/\s/g,"");
  if(phone.length<9)return alert("Enter your phone number first, then Forgot PIN");
@@ -84,18 +101,22 @@ async function login(){
  if(loginMode==="owner"){
   const saved=localStorage.getItem("bm_owner_pin_"+phone);
   if(saved&&saved!==pin)return alert("Wrong PIN. Use Forgot PIN below.");
-  if(saved&&authView==="create")return alert("Account already exists. Go to Log In.");if(!saved&&authView!=="create")return alert("Account not found. Click Create Account first.");if(!saved){
+  if(saved&&authView==="create")return alert("Account already exists. Go to Log In.");
+  if(!saved&&authView!=="create")return alert("Account not found. Click Create Account first.");
+  if(!saved){
    if(!secQ.trim()||!secA.trim())return alert("Set security question and answer for PIN reset");
    localStorage.setItem("bm_owner_pin_"+phone,pin);
    localStorage.setItem("bm_sec_q_"+phone,secQ.trim());
    localStorage.setItem("bm_sec_a_"+phone,secA.trim().toLowerCase());
+   ["bm_sub","bm_stock","bm_sales","bm_expenses","bm_customers","bm_debts","bm_workers"].forEach(k=>localStorage.removeItem(k));
   }else if(!localStorage.getItem("bm_sec_q_"+phone)&&secA.trim()){
    localStorage.setItem("bm_sec_q_"+phone,secQ.trim());
    localStorage.setItem("bm_sec_a_"+phone,secA.trim().toLowerCase());
    alert("✅ Security question saved");
   }
   localStorage.setItem("bm_shop_phone",phone);localStorage.removeItem("bm_role");localStorage.removeItem("bm_worker");
-  if(loginName)localStorage.setItem("bm_business_name",loginName);
+  if(loginName){localStorage.setItem("bm_business_name",loginName);localStorage.setItem("bm_business_name_"+phone,loginName)}
+  else localStorage.setItem("bm_business_name",localStorage.getItem("bm_business_name_"+phone)||"Biashara Manager");
   location.reload();
  }else{
   let list=JSON.parse(localStorage.getItem("workers_"+phone)||"[]");
@@ -103,15 +124,16 @@ async function login(){
   const w=list.find(x=>String(x.pin)===pin);
   if(!w)return alert("Worker PIN not found for this shop phone");
   if(w.offDuty)return alert("You are OFF DUTY. Contact owner.");
-  const info={name:w.name,phone:phone,shop_name:localStorage.getItem("bm_business_name")||"Biashara Manager"};
+  const info={name:w.name,phone:phone,shop_name:localStorage.getItem("bm_business_name_"+phone)||"Biashara Manager"};
+  ["bm_sub","bm_stock","bm_sales","bm_expenses","bm_customers","bm_debts","bm_workers"].forEach(k=>localStorage.removeItem(k));
   localStorage.setItem("bm_role","worker");localStorage.setItem("bm_worker",JSON.stringify(info));localStorage.setItem("bm_shop_phone",phone);
   SS.setItem("bm_role","worker");SS.setItem("bm_worker",JSON.stringify(info));location.reload();
  }
 }
 const trialEnd=(sub.trialStart||0)+7*24*60*60*1000;
-const paidActive=(sub.paidUntil||0)>Date.now();
+const paidActive=(sub.paidUntil||0)>Date.now()&&(sub.plan==="1 SHOP"||sub.plan==="UNLIMITED SHOPS");
 const trialActive=trialEnd>Date.now();
-const locked=!paidActive&&!trialActive;
+const locked=loaded&&!!shopPhone&&!paidActive&&!trialActive;
 const daysLeft=paidActive?Math.ceil((sub.paidUntil-Date.now())/86400000):Math.max(0,Math.ceil((trialEnd-Date.now())/86400000));
 async function unlock(){
  const text=sms.trim();const codeMatch=text.match(/\b[A-Z0-9]{10}\b/);const amtMatch=text.match(/Ksh\s*([\d,]+(?:\.\d+)?)/i);
@@ -124,10 +146,10 @@ async function unlock(){
  if(r.error&&String(r.error.message).toLowerCase().includes("duplicate"))return alert("This M-Pesa code already used by another shop");
  const base=Math.max(Date.now(),sub.paidUntil||0);
  setSub({...sub,plan:plan,paidUntil:base+30*24*60*60*1000,usedCodes:[...(sub.usedCodes||[]),code]});
- setSms("");alert("✅ "+plan+" unlocked for 30 days!");
+ setSms("");setPage("dashboard");alert("✅ "+plan+" unlocked for 30 days!");
 }
 const payPlan=async(amount)=>{const phone=prompt("Enter M-Pesa phone e.g. 0712345678",shopPhone||"07");if(!phone)return;try{const r=await fetch("/api/stk-push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:phone,amount:amount,account:"Biashara"})});const d=await r.json().catch(()=>({}));if(!r.ok)return alert("STK Push failed: "+(d.error||d.message||"Daraja not set up in Vercel"));alert("📲 STK Push sent to "+phone+". Enter M-Pesa PIN, then paste M-Pesa message below to unlock.")}catch(e){alert("STK failed: "+e.message)}};
-const payBox=(<div><h3>Subscribe to continue</h3><button style={{background:"gold",color:"#000",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8}} onClick={()=>payPlan(450)}>Pay 450 - 1 Shop</button><button style={{background:"gold",color:"#000",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8}} onClick={()=>payPlan(950)}>Pay 950 - Unlimited</button><textarea placeholder="After paying, paste M-Pesa message here to unlock" value={sms} onChange={e=>setSms(e.target.value)} style={{width:"100%",padding:12,marginTop:8,borderRadius:8,boxSizing:"border-box"}}/><button onClick={unlock} style={{background:"#16a34a",color:"#fff",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8,border:"none"}}>✅ Unlock with M-Pesa Message</button></div>);
+const payBox=(<div><h3>💳 Subscribe</h3><p><b>{paidActive?sub.plan+": "+daysLeft+" days left":trialActive?"Free Trial: "+daysLeft+" days left":"Expired - pay to unlock dashboard"}</b></p><button style={{background:"gold",color:"#000",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8,border:"none"}} onClick={()=>payPlan(450)}>Pay 450 - 1 Shop / 30 days</button><button style={{background:"gold",color:"#000",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8,border:"none"}} onClick={()=>payPlan(950)}>Pay 950 - Unlimited Shops / 30 days</button><textarea placeholder="After paying, paste M-Pesa message here to unlock" value={sms} onChange={e=>setSms(e.target.value)} style={{width:"100%",padding:12,marginTop:8,borderRadius:8,boxSizing:"border-box"}}/><button onClick={unlock} style={{background:"#16a34a",color:"#fff",fontWeight:"bold",padding:14,width:"100%",margin:"6px 0",borderRadius:8,border:"none"}}>✅ Unlock with M-Pesa Message</button></div>);
 const todayStr=new Date(selectedDate+"T12:00:00").toDateString();const todaySales=sales.filter(s=>s.date===todayStr);const todayTotal=todaySales.reduce((s,x)=>s+x.total,0);
 const todayCash=todaySales.filter(s=>s.method==="Cash").reduce((s,x)=>s+x.total,0);const todayMpesa=todaySales.filter(s=>s.method==="M-Pesa").reduce((s,x)=>s+x.total,0);
 const totalDeni=debts.filter(d=>!d.paid).reduce((s,x)=>s+(x.amount||0),0);
@@ -164,13 +186,14 @@ const inp={width:"100%",padding:14,marginBottom:10,borderRadius:10,border:"1px s
 const btn={width:"100%",padding:14,background:"#16a34a",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold",fontSize:17};
 const WhatsBtn=()=>(<a href="https://wa.me/254728613573?text=Hello%2C%20I%20need%20help%20with%20Biashara%20Manager" target="_blank" style={{position:"fixed",right:16,bottom:16,background:"#25D366",color:"#fff",padding:"14px 18px",borderRadius:30,textDecoration:"none",fontWeight:"bold",boxShadow:"0 4px 12px rgba(0,0,0,.3)",zIndex:99}}>💬 WhatsApp Help</a>);
 const Header=()=>(<>
-<div style={{background:"#facc15",color:"#111",padding:16,textAlign:"center",fontWeight:"bold",fontSize:19}}>🎁 {paidActive?sub.plan+": "+daysLeft+" days left":"Free Trial: "+daysLeft+" days left"} - 💳 Click to Subscribe<br/>KSh 450 = 1 Shop | KSh 950 = Unlimited Shops / 30 days</div>
+<div onClick={()=>{if(!isWorker)setPage("subscribe")}} style={{background:locked?"#dc2626":"#facc15",color:locked?"#fff":"#111",padding:16,textAlign:"center",fontWeight:"bold",fontSize:19,cursor:isWorker?"default":"pointer"}}>{paidActive?"👑 "+sub.plan+": "+daysLeft+" days left":trialActive?"🎁 Free Trial: "+daysLeft+" days left":"🔒 Expired: 0 days left"}{!isWorker&&<> - 💳 Click to Subscribe<br/>KSh 450 = 1 Shop | KSh 950 = Unlimited Shops / 30 days</>}</div>
 <div style={{background:"#0f766e",color:"#fff",padding:16}}>
 <h2 style={{margin:"0 0 14px 0",fontSize:28}}>Biashara Manager</h2>
 <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
 <a href="https://wa.me/254728613573?text=Hello%2C%20I%20need%20help" target="_blank" style={{background:"#2563eb",color:"#fff",padding:"11px 15px",borderRadius:6,textDecoration:"none",fontWeight:"bold"}}>💬 WhatsApp</a>
-{!isWorker&&<><button onClick={()=>{let n=prompt("Business name",businessName);if(n){localStorage.setItem("bm_business_name",n);location.reload()}}} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>✏️ Name</button>
-<button onClick={()=>{let o=shopPhone.split("_")[0],c=prompt("Shop 1, 2, 3? Current: "+shopPhone);if(c){localStorage.setItem("bm_business_name_"+shopPhone,businessName);let s=c.trim()=="1"?o:o+"_"+c.trim();localStorage.setItem("bm_shop_phone",s);localStorage.setItem("bm_business_name",localStorage.getItem("bm_business_name_"+s)||"Shop "+c.trim());location.reload()}}} style={{background:"#fef3c7",color:"#92400e",padding:"11px 15px",borderRadius:8,border:"none",fontWeight:700}}>🏪 Shops</button>
+{!isWorker&&<><button onClick={()=>setPage("subscribe")} style={{background:"#facc15",color:"#111",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>💳 Subscribe</button>
+<button onClick={()=>{let n=prompt("Business name",businessName);if(n){localStorage.setItem("bm_business_name",n);localStorage.setItem("bm_business_name_"+shopPhone,n);location.reload()}}} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>✏️ Name</button>
+<button onClick={()=>{let o=shopPhone.split("_")[0],c=prompt("Shop 1, 2, 3? Current: "+shopPhone);if(c){c=c.trim();if(c!=="1"&&!(paidActive&&sub.plan==="UNLIMITED SHOPS"))return alert("Shop 2+ needs UNLIMITED SHOPS subscription KSh 950");localStorage.setItem("bm_business_name_"+shopPhone,businessName);let s=c=="1"?o:o+"_"+c;localStorage.setItem("bm_shop_phone",s);localStorage.setItem("bm_business_name",localStorage.getItem("bm_business_name_"+s)||"Shop "+c);["bm_sub","bm_stock","bm_sales","bm_expenses","bm_customers","bm_debts","bm_workers"].forEach(k=>localStorage.removeItem(k));location.reload()}}} style={{background:"#fef3c7",color:"#92400e",padding:"11px 15px",borderRadius:8,border:"none",fontWeight:700}}>🏪 Shops</button>
 <button onClick={()=>setPage("workers")} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>+ Worker</button>
 <button onClick={()=>setPage("workers")} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>👥 Workers</button></>}
 <button onClick={logout} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>Logout</button>
@@ -218,9 +241,13 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <p><small>First time? Owner creates the first account, then workers sign in with their PIN.</small></p>
 </div>
 <WhatsBtn/></div>);
-const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers]];
-const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"):allNav;
-if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3>{payBox}<div>☁️ {cloud}</div></div><WhatsBtn/></div>);
+if(!loaded)return(<div style={{maxWidth:500,margin:"0 auto",padding:20,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}>
+<h2>🏪 Biashara Manager</h2>
+{cloudError?<><h3>☁️ Cloud error</h3><p>{cloudError}</p><button onClick={()=>location.reload()} style={btn}>🔄 Retry</button><button onClick={logout} style={{width:"100%",padding:14,marginTop:10,background:"#6b7280",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold"}}>Logout</button></>:<p>☁️ Loading your shop...</p>}
+<WhatsBtn/></div>);
+const allNav=[["dashboard","🏠 "+t.dashboard],["stock","📦 "+t.stock],["sales","🛒 "+t.sales],["deni","💳 "+t.deni],["expenses","💸 "+t.expenses],["customers","👥 "+t.customers],["workers","👷 "+t.workers],["subscribe","💳 Subscribe"]];
+const nav=isWorker?allNav.filter(([p])=>p!=="expenses"&&p!=="workers"&&p!=="subscribe"):allNav;
+if(locked)return(<div style={{maxWidth:500,margin:"0 auto",fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh",textAlign:"center"}}><Header/><div style={{padding:16}}><h3>🔒 Trial / Subscription Expired</h3><p>Dashboard is locked. Pay to continue, your data is safe.</p>{isWorker?<p>Contact owner to renew subscription.</p>:payBox}<div>☁️ {cloud}</div></div><WhatsBtn/></div>);
 return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sans-serif",background:"#f0fdf4",color:"#111",minHeight:"100vh"}}>
 <Header/>
 <div style={{padding:16}}>
@@ -228,13 +255,17 @@ return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sa
 <div style={{background:"#dcfce7",border:"2px solid #16a34a",borderRadius:16,padding:22,textAlign:"center",marginTop:14}}>
 <h3 style={{margin:0,fontSize:22}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
 <p style={{fontWeight:"bold",fontSize:19}}>Built for owner trust, manage your business with confidence</p>
-<p>👋 Welcome {isWorker?workerInfo?.name:"Owner"}!</p></div>
+<p>👋 Welcome {isWorker?workerInfo?.name:"Owner"}!</p>
+<p style={{fontWeight:"bold"}}>{paidActive?"👑 "+sub.plan+": "+daysLeft+" days left":"🎁 Free Trial: "+daysLeft+" days left"}</p>
+{!isWorker&&<button onClick={()=>setPage("subscribe")} style={{background:"#facc15",color:"#111",border:"none",padding:"12px 20px",borderRadius:10,fontWeight:"bold",fontSize:16}}>💳 {paidActive?"Renew Subscription":"Subscribe Now"}</button>}
+</div>
 <div style={{textAlign:"center",fontSize:15,color:"#166534",fontWeight:"bold"}}>☁️ {cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:14}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
 {lowStock.length>0&&<div style={{background:"#fee2e2",padding:12,borderRadius:8}}><b>⚠️ {t.low} {lowStock.length}</b>{lowStock.map((s,i)=><div key={i}>{s.name} - {s.qty} {t.left}</div>)}</div>}
 {totalDeni>0&&<div style={{background:"#fef3c7",padding:12,borderRadius:8,marginTop:8}}><b>{t.owed}: KSh {totalDeni}</b></div>}
 <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"14px 0"}}>{nav.map(([p,l])=><button key={p} onClick={()=>setPage(p)} style={{padding:"10px 14px",borderRadius:20,border:"none",fontWeight:"bold",background:page===p?"#16a34a":"#fff",color:page===p?"#fff":"#111"}}>{l}</button>)}</div>
+{page==="subscribe"&&!isWorker&&<div style={{background:"#fff",padding:16,borderRadius:12}}>{payBox}</div>}
 {page==="dashboard"&&<div><div style={{background:"#16a34a",color:"#fff",padding:18,borderRadius:12,fontSize:19}}>{t.todaySales}: <b>KSh {todayTotal}</b><br/><small>Cash {todayCash} | M-Pesa {todayMpesa}</small></div>{!isWorker&&<><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:10}}><div style={{background:"#fff",padding:14,borderRadius:10}}>{t.totalSales}<br/><b>KSh {totalSales}</b></div><div style={{background:"#fff",padding:14,borderRadius:10}}>{t.expenses}<br/><b>KSh {totalExp}</b></div></div><div style={{background:"#000",color:"#fff",padding:16,borderRadius:10,marginTop:10,textAlign:"center"}}>{t.profit}: KSh {profit}</div></>}<h3>{t.recent}</h3>{sales.slice(-5).reverse().map((s,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:8}}><span>{s.name}</span><b>KSh {s.total}</b></div>)}</div>}
 {page==="stock"&&<div><h3>📦 {t.stock}</h3>{!isWorker&&<div style={{background:"#fff",padding:12,borderRadius:10}}><input placeholder={t.product} value={name} onChange={e=>setName(e.target.value)} style={inp}/><input placeholder={t.qty} type="number" value={qty} onChange={e=>setQty(e.target.value)} style={inp}/><input placeholder={t.price} type="number" value={price} onChange={e=>setPrice(e.target.value)} style={inp}/><input placeholder={t.cost} type="number" value={cost} onChange={e=>setCost(e.target.value)} style={inp}/><button onClick={saveStock} style={btn}>{editIndex>=0?t.save:t.addStock}</button>{editIndex>=0&&<button onClick={()=>setEditIndex(-1)} style={{width:"100%",padding:10,marginTop:8}}>{t.cancel}</button>}<div style={{marginTop:16,borderTop:"1px solid #eee",paddingTop:12}}><p style={{fontWeight:"bold"}}>📥 Mass Excel Upload</p><p style={{fontSize:13}}>Excel columns: <b>name, qty, price, cost</b></p><input type="file" accept=".xlsx,.xls,.csv" onChange={uploadExcel} style={{width:"100%"}}/></div></div>}{stock.filter(i=>i.name.toLowerCase().includes(search.toLowerCase())).map(item=>{const i=stock.indexOf(item);return(<div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{item.name}</b><br/>{item.qty} | KSh {item.price}{!isWorker&&<div style={{display:"flex",gap:8,marginTop:8}}><button onClick={()=>startEdit(item,i)} style={{flex:1,background:"#f59e0b",color:"#fff",border:"none",padding:10,borderRadius:8}}>{t.edit}</button><button onClick={()=>setStock(stock.filter((_,x)=>x!==i))} style={{flex:1,background:"#dc2626",color:"#fff",border:"none",padding:10,borderRadius:8}}>{t.del}</button></div>}</div>)})}</div>}
 {page==="sales"&&<div><h3>🛒 {t.sell}</h3><select value={payMethod} onChange={e=>setPayMethod(e.target.value)} style={inp}><option>Cash</option><option>M-Pesa</option></select>{payMethod==="M-Pesa"&&<p>📲 Click Sell, enter customer phone, STK Push will be sent.</p>}<input placeholder="Deni Customer Name" value={deniName} onChange={e=>setDeniName(e.target.value)} style={inp}/>{stock.map((item,i)=><div key={i} style={{background:"#fff",padding:12,borderRadius:8,marginTop:8}}><b>{item.name}</b> {item.qty} {t.left} KSh {item.price}<button onClick={()=>sell(item,i)} style={{float:"right",background:"#16a34a",color:"#fff",border:"none",padding:"8px 12px",borderRadius:6}}>{t.sell}</button><button onClick={()=>sellDeni(item,i)} style={{width:"100%",marginTop:8,background:"#f59e0b",color:"#fff",border:"none",padding:8,borderRadius:6}}>{t.sell} {t.deni}</button></div>)}</div>}
