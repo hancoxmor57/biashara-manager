@@ -26,7 +26,7 @@ const [sub,setSub]=useState(()=>JSON.parse(localStorage.getItem("bm_sub")||"null
 const [sms,setSms]=useState("");
 const [loginMode,setLoginMode]=useState("owner");const [loginPhone,setLoginPhone]=useState("");const [loginPin,setLoginPin]=useState("");const [loginName,setLoginName]=useState("");
 const [secQ,setSecQ]=useState("What is your mother's name?");const [secA,setSecA]=useState("");
-const [showReset,setShowReset]=useState(false);const [resetQ,setResetQ]=useState("");const [resetA,setResetA]=useState("");const [newPin,setNewPin]=useState("");
+const [authView,setAuthView]=useState("login");const [showReset,setShowReset]=useState(false);const [resetQ,setResetQ]=useState("");const [resetA,setResetA]=useState("");const [newPin,setNewPin]=useState("");
 const [name,setName]=useState("");const [qty,setQty]=useState("");const [price,setPrice]=useState("");const [cost,setCost]=useState("");const [editIndex,setEditIndex]=useState(-1);const [search,setSearch]=useState("");
 const [expName,setExpName]=useState("");const [expAmt,setExpAmt]=useState("");const [custName,setCustName]=useState("");const [custPhone,setCustPhone]=useState("");
 const [payMethod,setPayMethod]=useState("Cash");const [deniName,setDeniName]=useState("");const [workerName,setWorkerName]=useState("");const [workerPin,setWorkerPin]=useState("");
@@ -84,7 +84,7 @@ async function login(){
  if(loginMode==="owner"){
   const saved=localStorage.getItem("bm_owner_pin_"+phone);
   if(saved&&saved!==pin)return alert("Wrong PIN. Use Forgot PIN below.");
-  if(!saved){
+  if(saved&&authView==="create")return alert("Account already exists. Go to Log In.");if(!saved&&authView!=="create")return alert("Account not found. Click Create Account first.");if(!saved){
    if(!secQ.trim()||!secA.trim())return alert("Set security question and answer for PIN reset");
    localStorage.setItem("bm_owner_pin_"+phone,pin);
    localStorage.setItem("bm_sec_q_"+phone,secQ.trim());
@@ -205,7 +205,7 @@ if(!shopPhone)return(<div style={{maxWidth:500,margin:"0 auto",padding:16,paddin
 <option>What is your favourite food?</option>
 </select>
 <input placeholder="Security Answer" value={secA} onChange={e=>setSecA(e.target.value)} style={inp}/></>}
-<button onClick={login} style={btn}>🔐 Log In</button>
+<button onClick={login} style={btn}>{authView==="create"?"✅ Create Account":"🔐 Log In"}</button>{loginMode==="owner"&&<button onClick={()=>{setAuthView(authView==="create"?"login":"create");setShowReset(false)}} style={{width:"100%",padding:13,marginTop:10,background:"#2563eb",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold",fontSize:16}}>{authView==="create"?"Already have account? Log In":"🆕 Create Account"}</button>}
 {loginMode==="owner"&&<button onClick={startReset} style={{width:"100%",padding:13,marginTop:10,background:"#f59e0b",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold",fontSize:16}}>🔑 Forgot PIN? Reset PIN</button>}
 {showReset&&<div style={{background:"#fff",border:"2px solid #f59e0b",borderRadius:12,padding:16,marginTop:14,textAlign:"left"}}>
 <h3 style={{marginTop:0}}>🔑 Reset PIN</h3>
