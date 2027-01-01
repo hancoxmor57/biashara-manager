@@ -186,7 +186,7 @@ const inp={width:"100%",padding:14,marginBottom:10,borderRadius:10,border:"1px s
 const btn={width:"100%",padding:14,background:"#16a34a",color:"#fff",border:"none",borderRadius:10,fontWeight:"bold",fontSize:17};
 const WhatsBtn=()=>(<a href="https://wa.me/254728613573?text=Hello%2C%20I%20need%20help%20with%20Biashara%20Manager" target="_blank" style={{position:"fixed",right:16,bottom:16,background:"#25D366",color:"#fff",padding:"14px 18px",borderRadius:30,textDecoration:"none",fontWeight:"bold",boxShadow:"0 4px 12px rgba(0,0,0,.3)",zIndex:99}}>💬 WhatsApp Help</a>);
 const Header=()=>(<>
-<div onClick={()=>{if(!isWorker)setPage("subscribe")}} style={{background:locked?"#dc2626":"#facc15",color:locked?"#fff":"#111",padding:16,textAlign:"center",fontWeight:"bold",fontSize:19,cursor:isWorker?"default":"pointer"}}>{paidActive?"👑 "+sub.plan+": "+daysLeft+" days left":trialActive?"🎁 Free Trial: "+daysLeft+" days left":"🔒 Expired: 0 days left"}{!isWorker&&<> - 💳 Click to Subscribe<br/>KSh 450 = 1 Shop | KSh 950 = Unlimited Shops / 30 days</>}</div>
+<div onClick={()=>{if(!isWorker)setPage("subscribe")}} style={{background:locked?"#dc2626":"#facc15",color:locked?"#fff":"#111",padding:16,textAlign:"center",fontWeight:"bold",fontSize:19,cursor:isWorker?"default":"pointer"}}>{paidActive?"✅ [SUBSCRIBED] 👑 "+sub.plan+": "+daysLeft+" days left":trialActive?"🎁 Free Trial: "+daysLeft+" days left":"🔒 Expired: 0 days left"}{!isWorker&&<> - 💳 Click to Subscribe<br/>KSh 450 = 1 Shop | KSh 950 = Unlimited Shops / 30 days</>}</div>
 <div style={{background:"#0f766e",color:"#fff",padding:16}}>
 <h2 style={{margin:"0 0 14px 0",fontSize:28}}>Biashara Manager</h2>
 <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -256,7 +256,7 @@ return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sa
 <h3 style={{margin:0,fontSize:22}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
 <p style={{fontWeight:"bold",fontSize:19}}>Built for owner trust, manage your business with confidence</p>
 <p>👋 Welcome {isWorker?workerInfo?.name:"Owner"}!</p>
-<p style={{fontWeight:"bold"}}>{paidActive?"👑 "+sub.plan+": "+daysLeft+" days left":"🎁 Free Trial: "+daysLeft+" days left"}</p>
+<p style={{fontWeight:"bold"}}>{paidActive?"✅ [SUBSCRIBED] 👑 "+sub.plan+": "+daysLeft+" days left":"🎁 Free Trial: "+daysLeft+" days left"}</p>
 {!isWorker&&<button onClick={()=>setPage("subscribe")} style={{background:"#facc15",color:"#111",border:"none",padding:"12px 20px",borderRadius:10,fontWeight:"bold",fontSize:16}}>💳 {paidActive?"Renew Subscription":"Subscribe Now"}</button>}
 </div>
 <div style={{textAlign:"center",fontSize:15,color:"#166534",fontWeight:"bold"}}>☁️ {cloud}</div>
