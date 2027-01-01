@@ -47,8 +47,7 @@ useEffect(()=>{
    if(d.customers)setCustomers(d.customers);if(d.debts)setDebts(d.debts);if(d.workers)setWorkers(d.workers);
    if(d.sub)setSub(d.sub);
    setCloud("Saved to cloud "+shopPhone);
-  }else setCloud("New shop, 7 days FREE trial started");
-  setTimeout(()=>{ready.current=true},500);
+}else{setStock([]);setSales([]);setExpenses([]);setCustomers([]);setDebts([]);setWorkers([]);setCloud("New shop started");}  setTimeout(()=>{ready.current=true},500);
  });
 },[]);
 useEffect(()=>{
@@ -171,6 +170,7 @@ const Header=()=>(<>
 <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
 <a href="https://wa.me/254728613573?text=Hello%2C%20I%20need%20help" target="_blank" style={{background:"#2563eb",color:"#fff",padding:"11px 15px",borderRadius:6,textDecoration:"none",fontWeight:"bold"}}>💬 WhatsApp</a>
 {!isWorker&&<><button onClick={()=>{let n=prompt("Business name",businessName);if(n){localStorage.setItem("bm_business_name",n);location.reload()}}} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>✏️ Name</button>
+<button onClick={()=>{let o=shopPhone.split("_")[0],c=prompt("Shop 1, 2, 3? Current: "+shopPhone);if(c){localStorage.setItem("bm_business_name_"+shopPhone,businessName);let s=c.trim()=="1"?o:o+"_"+c.trim();localStorage.setItem("bm_shop_phone",s);localStorage.setItem("bm_business_name",localStorage.getItem("bm_business_name_"+s)||"Shop "+c.trim());location.reload()}}} style={{background:"#fef3c7",color:"#92400e",padding:"11px 15px",borderRadius:8,border:"none",fontWeight:700}}>🏪 Shops</button>
 <button onClick={()=>setPage("workers")} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>+ Worker</button>
 <button onClick={()=>setPage("workers")} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>👥 Workers</button></>}
 <button onClick={logout} style={{background:"#6b7280",color:"#fff",border:"none",padding:"11px 15px",borderRadius:6,fontWeight:"bold"}}>Logout</button>
