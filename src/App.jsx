@@ -107,8 +107,8 @@ async function login(){
   localStorage.setItem("bm_role","worker");localStorage.setItem("bm_worker",JSON.stringify(info));localStorage.setItem("bm_shop_phone",phone);
   SS.setItem("bm_role","worker");SS.setItem("bm_worker",JSON.stringify(info));location.reload();
  }
-}const trialEnd=(sub.trialStart||0)+7*24*60*60*1000;
-const trialEnd=(sub.trialStart||Date.now())+7*24*60*60*1000;
+}
+const trialEnd=(sub.trialStart||0)+7*24*60*60*1000;
 const paidActive=(sub.paidUntil||0)>Date.now();
 const trialActive=trialEnd>Date.now();
 const locked=!paidActive&&!trialActive;
@@ -229,7 +229,6 @@ return(<div style={{maxWidth:500,margin:"0 auto",paddingBottom:90,fontFamily:"sa
 <h3 style={{margin:0,fontSize:22}}>🎉🎉 Welcome to Biashara Manager App 🎉🎉</h3>
 <p style={{fontWeight:"bold",fontSize:19}}>Built for owner trust, manage your business with confidence</p>
 <p>👋 Welcome {isWorker?workerInfo?.name:"Owner"}!</p></div>
-{payBox}
 <div style={{textAlign:"center",fontSize:15,color:"#166534",fontWeight:"bold"}}>☁️ {cloud}</div>
 <input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)} style={{...inp,marginTop:14}}/>
 <input placeholder={"🔍 "+t.search} value={search} onChange={e=>setSearch(e.target.value)} style={inp}/>
