@@ -107,8 +107,7 @@ async function login(){
   localStorage.setItem("bm_role","worker");localStorage.setItem("bm_worker",JSON.stringify(info));localStorage.setItem("bm_shop_phone",phone);
   SS.setItem("bm_role","worker");SS.setItem("bm_worker",JSON.stringify(info));location.reload();
  }
-}
-const trialEnd=(sub.trialStart||Date.now())+7*24*60*60*1000;
+}const trialEnd=(sub.trialStart||0)+7*24*60*60*1000;
 const paidActive=(sub.paidUntil||0)>Date.now();
 const trialActive=trialEnd>Date.now();
 const locked=!paidActive&&!trialActive;
